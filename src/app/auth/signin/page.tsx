@@ -81,7 +81,7 @@ export default function SignInPage() {
   )
 }
 
-export function SignInForm() {
+function SignInForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { language } = useLanguageStore()
