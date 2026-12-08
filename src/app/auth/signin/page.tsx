@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, Suspense } from 'react'
-import { signIn } from 'next-auth/react'
+import { signIn, getSession, getProviders } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useLanguageStore } from '@/store/useLanguageStore'
@@ -20,7 +20,12 @@ const dictionaries = {
     noAccount: 'لا تملك حساب؟',
     signUp: 'إنشاء حساب',
     forgotPassword: 'نسيت كلمة المرور؟',
+    rememberMe: 'تذكّرني',
     error: 'حدث خطأ، يرجى المحاولة مرة أخرى',
+    errorMismatch: 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
+    errorGoogle:
+      'تعذّر تسجيل الدخول عبر Google. تحقّق من إعدادات Google (Redirect URI + Test users)، أو جرّب البريد وكلمة المرور',
+    loading: 'جاري الدخول...',
   },
   fr: {
     signIn: 'Connexion',
@@ -32,7 +37,12 @@ const dictionaries = {
     noAccount: 'Pas de compte ?',
     signUp: 'S\'inscrire',
     forgotPassword: 'Mot de passe oublié ?',
+    rememberMe: 'Se souvenir de moi',
     error: 'Une erreur est survenue, veuillez réessayer',
+    errorMismatch: 'E-mail ou mot de passe incorrect',
+    errorGoogle:
+      'Connexion Google impossible — vérifiez la config Google (URI de redirection + utilisateurs de test), ou utilisez l\'e-mail + mot de passe',
+    loading: 'Connexion...',
   },
   en: {
     signIn: 'Sign In',
@@ -44,8 +54,23 @@ const dictionaries = {
     noAccount: 'Don\'t have an account?',
     signUp: 'Sign Up',
     forgotPassword: 'Forgot password?',
+    rememberMe: 'Remember me',
     error: 'An error occurred, please try again',
+    errorMismatch: 'Incorrect email or password',
+    errorGoogle:
+      'Google sign-in failed — check the Google settings (redirect URI + test users), or use email + password',
+    loading: 'Signing in...',
   },
+}
+
+// NextAuth error codes that mean "configuration problem", shown with help text.
+const CONFIG_ERRORS = new Set(['OAuthSignin', 'OAuthCallback', 'OAuthCreateAccount', 'Configuration', 'AccessDenied', 'OAuthAccountNotLinked'])
+
+function errorMessageFor(code: string | null, dict: (typeof dictionaries)[keyof typeof dictionaries]): string | null {
+  if (!code) return null
+  if (CONFIG_ERRORS.has(code)) return dict.errorGoogle
+  if (code === 'CredentialsSignin') return dict.errorMismatch
+  return dict.error
 }
 
 export default function SignInPage() {
@@ -56,7 +81,7 @@ export default function SignInPage() {
   )
 }
 
-function SignInForm() {
+export function SignInForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { language } = useLanguageStore()
@@ -70,12 +95,39 @@ function SignInForm() {
   const currentLanguage = mounted ? language : 'ar'
   const dict = dictionaries[currentLanguage as keyof typeof dictionaries] || dictionaries.en
   const isRTL = currentLanguage === 'ar'
-  
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+  // Only show the Google button when the provider is actually configured
+  // on the server — otherwise it just bounces to the error page.
+  const [googleEnabled, setGoogleEnabled] = useState(false)
   const callbackUrl = searchParams.get('callbackUrl') || '/'
+
+  useEffect(() => {
+    getProviders().then((providers) => {
+      setGoogleEnabled(!!providers?.google)
+    }).catch(() => setGoogleEnabled(false))
+
+    // Google sign-in returns here with ?error=... on failure — show it.
+    const code = searchParams.get('error')
+    const msg = errorMessageFor(code, dict)
+    if (msg) setError(msg)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // If already signed in (e.g. just came back from Google), go to the shop.
+  useEffect(() => {
+    getSession().then((session) => {
+      if (session?.user) {
+        setRoleCookie('customer')
+        router.replace(callbackUrl)
+      }
+    }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -90,7 +142,7 @@ function SignInForm() {
       })
 
       if (result?.error) {
-        setError(dict.error)
+        setError(dict.errorMismatch)
       } else {
         setRoleCookie('customer')
         router.push(callbackUrl)
@@ -104,6 +156,8 @@ function SignInForm() {
   }
 
   const handleGoogleSignIn = () => {
+    setError('')
+    setGoogleLoading(true)
     signIn('google', { callbackUrl })
   }
 
@@ -119,10 +173,7 @@ function SignInForm() {
             {dict.signIn}
           </h1>
           <p className={`mt-2 text-neutral-600 ${isRTL ? 'font-arabic' : ''}`}>
-            {dict.noAccount}{' '}
-            <Link href="/auth/signup" className="text-primary-600 hover:underline font-medium">
-              {dict.signUp}
-            </Link>
+            {dict.noAccount}
           </p>
         </div>
 
@@ -171,11 +222,8 @@ function SignInForm() {
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" className="w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary-500" />
-                <span className={`text-sm text-neutral-600 ${isRTL ? 'font-arabic' : ''}`}>Remember me</span>
+                <span className={`text-sm text-neutral-600 ${isRTL ? 'font-arabic' : ''}`}>{dict.rememberMe}</span>
               </label>
-              <Link href="/auth/forgot-password" className={`text-sm text-primary-600 hover:underline ${isRTL ? 'font-arabic' : ''}`}>
-                {dict.forgotPassword}
-              </Link>
             </div>
 
             <button
@@ -183,10 +231,11 @@ function SignInForm() {
               disabled={isLoading}
               className="w-full py-3.5 px-6 bg-primary-600 text-white rounded-xl font-semibold text-lg hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? 'جاري الدخول...' : dict.signInBtn}
+              {isLoading ? dict.loading : dict.signInBtn}
             </button>
           </form>
 
+          {googleEnabled && (
           <div className="mt-6">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
@@ -201,7 +250,7 @@ function SignInForm() {
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                disabled={isLoading}
+                disabled={isLoading || googleLoading}
                 className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-neutral-300 rounded-xl text-neutral-700 hover:bg-neutral-50 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -222,10 +271,11 @@ function SignInForm() {
                     d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                   />
                 </svg>
-                <span className="font-arabic">{dict.googleSignIn}</span>
+                <span className={isRTL ? 'font-arabic' : ''}>{googleLoading ? dict.loading : dict.googleSignIn}</span>
               </button>
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>
