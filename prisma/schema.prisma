@@ -1,0 +1,406 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentMethod {
+  COD
+  WHATSAPP
+}
+
+enum WilayaCode {
+  ADRAR
+  AIN_DEFLA
+  AIN_TEMOUCHENT
+  ALGER
+  ANNABA
+  BATNA
+  BECHAR
+  BEJAIA
+  BISKRA
+  BLIDA
+  BOUIRA
+  BOUMERDES
+  CHLEF
+  CONSTANTINE
+  DJELFA
+  EL_BAYADH
+  EL_OUED
+  EL_TARF
+  GHARDAIA
+  GUELMA
+  ILLIZI
+  JIJEL
+  KHENCHELA
+  LAGHOUAT
+  M_DEA
+  MILA
+  MOSTAGANEM
+  MSILA
+  NAAMA
+  ORAN
+  OUARGLA
+  OUM_EL_BOUGHI
+  RELIZANE
+  SAIDA
+  SETIF
+  SIDI_BEL_ABBES
+  SKIKDA
+  SOUK_AHRAS
+  TAMANRASSET
+  TEBESSA
+  TIARET
+  TINDOUF
+  TIPAZA
+  TISSEMSILT
+  TLEMCEN
+  TIZI_OUZOU
+  DJANET
+  IN_GUEZZAM
+  IN_SALAH
+  TOUGGOURT
+  EL_MGHAIR
+  EL_MENIAA
+  BORDJ_BADJI_MOKHTAR
+  TIMIMOUN
+  BENI_ABBES
+}
+
+enum ProductFilterType {
+  FEATURED
+  BEST_SELLING
+  NEW_ARRIVALS
+  COLLECTION
+}
+
+// ============================================
+// USER & AUTH
+// ============================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  name          String?
+  passwordHash  String?
+  role          Role      @default(USER)
+  image         String?
+  phone         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  addresses     Address[]
+  orders        Order[]
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ============================================
+// ADDRESS & WILAYAS
+// ============================================
+
+model Address {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wilaya       WilayaCode
+  commune      String
+  street       String
+  building     String?
+  floor        String?
+  apartment    String?
+  phone        String
+  isDefault    Boolean    @default(false)
+  fullName     String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  orders       Order[]
+
+  @@map("addresses")
+}
+
+model Wilaya {
+  code        WilayaCode  @id
+  nameAr      String
+  nameFr      String
+  nameEn      String
+  shippingFee Int         @default(600)
+  isActive    Boolean     @default(true)
+
+  @@map("wilayas")
+}
+
+// ============================================
+// PRODUCTS & CATALOG
+// ============================================
+
+model Category {
+  id          String   @id @default(cuid())
+  nameAr      String
+  nameFr      String
+  nameEn      String
+  slug        String   @unique
+  descriptionAr String? @db.Text
+  descriptionFr String? @db.Text
+  descriptionEn String? @db.Text
+  image       String?
+  parentId    String?
+  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  products    Product[]
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("categories")
+}
+
+model Product {
+  id              String            @id @default(cuid())
+  sku             String            @unique
+  nameAr          String
+  nameFr          String
+  nameEn          String
+  slug            String            @unique
+  descriptionAr   String?           @db.Text
+  descriptionFr   String?           @db.Text
+  descriptionEn   String?           @db.Text
+  price           Int               // Price in DZD (smallest unit)
+  compareAtPrice  Int?
+  costPrice       Int?
+  categoryId      String
+  category        Category          @relation(fields: [categoryId], references: [id])
+  images          ProductImage[]
+  variants        ProductVariant[]
+  filterTypes     ProductFilterType[]
+  isActive        Boolean           @default(true)
+  isFeatured      Boolean           @default(false)
+  trackInventory  Boolean           @default(true)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  orderItems      OrderItem[]
+
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([filterTypes])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  altAr     String?
+  altFr     String?
+  altEn     String?
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  nameAr     String
+  nameFr     String
+  nameEn     String
+  sku        String   @unique
+  price      Int      // Price adjustment in DZD
+  stock      Int      @default(0)
+  attributes Json     // e.g., { "size": "M", "color": "Red" }
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+
+  orderItems OrderItem[]
+
+  @@map("product_variants")
+}
+
+// ============================================
+// ORDERS
+// ============================================
+
+model Order {
+  id              String       @id @default(cuid())
+  orderNumber     String       @unique
+  userId          String
+  user            User         @relation(fields: [userId], references: [id])
+  status          OrderStatus  @default(PENDING)
+  paymentMethod   PaymentMethod
+  
+  // Pricing
+  subtotal        Int          // Products total
+  shippingFee     Int          // Shipping cost
+  discount        Int          @default(0)
+  total           Int          // Final amount
+  
+  // Address snapshot
+  shippingName    String
+  shippingPhone   String
+  shippingWilaya  WilayaCode
+  shippingCommune String
+  shippingStreet  String
+  shippingBuilding String?
+  shippingFloor   String?
+  shippingApartment String?
+  
+  // COD / WhatsApp
+  codConfirmed    Boolean      @default(false)
+  whatsappOrderId String?
+  notes           String?      @db.Text
+  
+  // Timestamps
+  confirmedAt     DateTime?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  items           OrderItem[]
+  address         Address?     @relation(fields: [addressId], references: [id])
+  addressId       String?
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id            String   @id @default(cuid())
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id])
+  variantId     String?
+  variant       ProductVariant? @relation(fields: [variantId], references: [id])
+  quantity      Int
+  unitPrice     Int      // Price at time of order
+  totalPrice    Int      // unitPrice * quantity
+  productNameAr String
+  productNameFr String
+  productNameEn String
+  variantNameAr String?
+  variantNameFr String?
+  variantNameEn String?
+
+  @@map("order_items")
+}
+
+// ============================================
+// VISUAL BUILDER
+// ============================================
+
+model PageSection {
+  id        String   @id @default(cuid())
+  pageId    String
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  type      String   // HeroBanner, ProductCarousel, TextWithImage, CategoryGrid, FeaturesGrid, AnnouncementBar
+  settings  Json     // Section-specific configuration
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([pageId, sortOrder])
+  @@map("page_sections")
+}
+
+model Page {
+  id        String        @id @default(cuid())
+  slug      String        @unique // home, collection, product, etc.
+  nameAr    String
+  nameFr    String
+  nameEn    String
+  isActive  Boolean       @default(true)
+  sections  PageSection[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@map("pages")
+}
+
+// ============================================
+// SETTINGS
+// ============================================
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  group     String   @default("general")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}

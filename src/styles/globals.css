@@ -1,0 +1,406 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 222.2 84% 4.9%;
+    --font-inter: 'Inter', sans-serif;
+    --font-playfair: 'Archivo', sans-serif;
+    --font-amiri: 'Tajawal', sans-serif;
+    --primary: 86 78% 27%;        /* streetwear volt green #4d7c0f (readable on light AND dark) */
+    --accent: 258 85% 56%;         /* electric indigo #6366f1 */
+    --neutral-50: 0 0% 98%;
+    --neutral-100: 220 20% 97%;
+    --neutral-200: 220 20% 92%;
+    --neutral-300: 220 20% 85%;
+    --neutral-400: 220 15% 68%;
+    --neutral-500: 220 15% 55%;
+    --neutral-600: 220 15% 45%;
+    --neutral-700: 220 20% 35%;
+    --neutral-800: 220 25% 22%;
+    --neutral-900: 220 30% 13%;
+    --neutral-950: 220 30% 8%;
+  }
+
+  /* Native RTL support - browser handles direction, no rotate hacks needed */
+  html[dir='rtl'] {
+    font-family: var(--font-amiri), 'Noto Sans Arabic', 'Tajawal', system-ui, sans-serif;
+  }
+
+  html[dir='ltr']:lang(fr),
+  html[dir='ltr']:lang(en) {
+    font-family: var(--font-inter), system-ui, sans-serif;
+  }
+
+  /* Smooth direction transitions */
+  html {
+    transition: direction 0.2s ease;
+    scroll-behavior: smooth;
+  }
+
+  /* Arabic text rendering improvements */
+  .font-arabic {
+    font-family: var(--font-amiri), 'Noto Sans Arabic', 'Tajawal', system-ui, sans-serif;
+    font-feature-settings: 'liga' 1, 'calt' 1, 'kern' 1;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Base styles */
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    text-rendering: optimizeLegibility;
+    @apply antialiased;
+  }
+
+  /* Selection colors */
+  ::selection {
+    background-color: #c6f23c40;
+    color: #3f660c;
+  }
+
+  /* Focus styles */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-neutral-100 dark:bg-neutral-800;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-neutral-300 dark:bg-neutral-600 rounded-full hover:bg-neutral-400 dark:hover:bg-neutral-500;
+  }
+}
+
+@layer components {
+  .container-custom {
+    @apply mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl;
+  }
+
+  /* Button variants */
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-6 py-3 bg-primary-500 text-neutral-950 font-medium rounded-xl
+           hover:bg-primary-400 active:bg-primary-300 transition-all duration-200
+           shadow-lg shadow-primary-500/30 hover:shadow-primary-500/40
+           focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-6 py-3 bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white font-medium rounded-xl
+           hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-all duration-200
+           focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center px-6 py-3 border-2 border-primary-600 text-primary-600 font-medium rounded-xl
+           hover:bg-primary-600/10 dark:hover:bg-primary-600/20 transition-all duration-200
+           focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2;
+  }
+
+  /* Input styles */
+  .input-base {
+    @apply w-full px-4 py-3 bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-600
+           rounded-xl text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500
+           transition-all duration-200
+           focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent
+           disabled:bg-neutral-100 dark:disabled:bg-neutral-800 disabled:cursor-not-allowed;
+  }
+
+  .input-error {
+    @apply border-red-500 focus:ring-red-500;
+  }
+
+  /* Card styles */
+  .card-base {
+    @apply bg-white dark:bg-neutral-900 rounded-2xl shadow-sm border border-neutral-100 dark:border-neutral-800
+           overflow-hidden transition-all duration-300
+           hover:shadow-lg hover:border-neutral-200 dark:hover:border-neutral-700;
+  }
+
+  .card-hover-lift {
+    @apply transform transition-transform duration-300 hover:-translate-y-1;
+  }
+
+  /* Badge styles */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-primary {
+    @apply bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300;
+  }
+
+  .badge-success {
+    @apply bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300;
+  }
+
+  .badge-warning {
+    @apply bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300;
+  }
+
+  .badge-danger {
+    @apply bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300;
+  }
+}
+
+@layer utilities {
+  /* Animations */
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slide-down {
+    from {
+      opacity: 0;
+      transform: translateY(-16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  /* Soft entrance used by the root template on every route change */
+  @keyframes page-enter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Card / section entrances (stagger with inline animation-delay) */
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Progress bars grow from 0 to their inline width */
+  @keyframes bar-grow {
+    from { width: 0; }
+  }
+
+  /* Gentle horizontal shake — e.g. a wrong admin code */
+  @keyframes shake {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(2px); }
+    30%, 50%, 70% { transform: translateX(-4px); }
+    40%, 60% { transform: translateX(4px); }
+  }
+
+  /* Cinematic title reveal — film-opening style: blur clears, the title
+     settles from a slight zoom while its letter-spacing closes in. */
+  @keyframes cinematic-title {
+    from { opacity: 0; filter: blur(16px); transform: scale(1.1); letter-spacing: 0.4em; }
+    to { opacity: 1; filter: blur(0); transform: scale(1); letter-spacing: -0.025em; }
+  }
+
+  /* Arabic variant — same blur/zoom, but no letter-spacing (it would break
+     the connected script). */
+  @keyframes cinematic-title-ar {
+    from { opacity: 0; filter: blur(16px); transform: scale(1.06); }
+    to { opacity: 1; filter: blur(0); transform: scale(1); }
+  }
+
+  /* Cinematic fade for supporting lines (logo, tagline). */
+  @keyframes cinematic-in {
+    from { opacity: 0; filter: blur(10px); transform: translateY(14px) scale(1.03); }
+    to { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
+  }
+
+  /* Word-by-word cinematic reveal for paragraph copy. */
+  @keyframes cinematic-word {
+    from { opacity: 0; filter: blur(7px); transform: translateY(0.5em); }
+    to { opacity: 1; filter: blur(0); transform: translateY(0); }
+  }
+
+  /* Slow Ken Burns drift for photos — a gentle cinematic zoom/pan loop. */
+  @keyframes kenburns {
+    from { transform: scale(1) translate(0, 0); }
+    to { transform: scale(1.12) translate(-1.5%, 1.5%); }
+  }
+
+  /* Pulsing volt glow for the primary call-to-action. */
+  @keyframes cinematic-glow {
+    0%, 100% { box-shadow: 0 18px 38px -10px rgba(198, 242, 60, 0.35); }
+    50% { box-shadow: 0 18px 56px -6px rgba(198, 242, 60, 0.65); }
+  }
+
+  /* Flickering film-grain drift (paired with an SVG noise tile). */
+  @keyframes film-grain {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-2%, 1%); }
+    40% { transform: translate(1%, -2%); }
+    60% { transform: translate(-1%, 2%); }
+    80% { transform: translate(2%, -1%); }
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.2s ease-out;
+  }
+
+  .animate-slide-down {
+    animation: slide-down 0.3s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slide-up 0.4s ease-out;
+  }
+
+  .animate-scale-in {
+    animation: scale-in 0.2s ease-out;
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  /* Fill backwards (not forwards) so no transform lingers after the
+     animation — a lingering transform would break `position: fixed`
+     overlays such as the mobile menu. */
+  .animate-page-enter {
+    animation: page-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-fade-up {
+    animation: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-fade-in-slow {
+    animation: fade-in 1.2s ease-out backwards;
+  }
+
+  .animate-bar-grow {
+    animation: bar-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-shake {
+    animation: shake 0.45s ease-in-out;
+  }
+
+  .animate-cinematic-title {
+    animation: cinematic-title 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-cinematic-title-ar {
+    animation: cinematic-title-ar 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-cinematic-in {
+    animation: cinematic-in 1s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-cinematic-word {
+    display: inline-block;
+    animation: cinematic-word 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-kenburns {
+    animation: kenburns 14s ease-in-out infinite alternate;
+  }
+
+  .animate-cta-glow {
+    animation: cinematic-glow 2.8s ease-in-out infinite;
+  }
+
+  .animate-film-grain {
+    animation: film-grain 0.9s steps(4) infinite;
+  }
+
+  /* RTL-aware utilities */
+  .rtl\:space-x-reverse > :not([hidden]) ~ :not([hidden]) {
+    --tw-space-x-reverse: 1;
+  }
+
+  /* Text balance for headlines */
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Gradient text */
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-500 via-primary-400 to-accent-400;
+  }
+
+  /* Glass morphism */
+  .glass {
+    @apply bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl border border-white/20 dark:border-neutral-800/50;
+  }
+
+  .glass-strong {
+    @apply bg-white/90 dark:bg-neutral-900/90 backdrop-blur-2xl border border-white/30 dark:border-neutral-700/50;
+  }
+
+  /* Container query polyfill helper */
+  @supports (container-type: inline-size) {
+    .container-query {
+      container-type: inline-size;
+    }
+  }
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Respect users who prefer reduced motion: kill the entrance polish. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

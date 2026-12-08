@@ -1,0 +1,40 @@
+import { definePrismaConfig } from "prisma/config";
+
+export default definePrismaConfig({
+  orm: {
+    adapter: {
+      create: () => import("@prisma/adapter-pg"),
+      familyId: "prisma",
+      id: "postgresql",
+      kind: "adapter",
+      targetId: "prisma",
+      version: "1.0.0",
+    },
+    family: {
+      create: () => import("@prisma/client"),
+      emission: {
+        format: "typescript",
+        output: ".prisma/client",
+      },
+      familyId: "prisma",
+      id: "prisma",
+      kind: "family",
+      version: "1.0.0",
+    },
+    target: {
+      create: () => import("@prisma/client"),
+      familyId: "prisma",
+      id: "prisma-client",
+      kind: "target",
+      targetId: "prisma",
+      version: "1.0.0",
+    },
+  },
+  contract: {
+    source: "prisma/schema.prisma",
+    output: ".prisma/client",
+  },
+  skills: {
+    agents: ["claude", "cursor", "agents", "devin"],
+  },
+});

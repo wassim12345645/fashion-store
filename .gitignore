@@ -1,0 +1,10 @@
+.env
+node_modules/
+.next/
+dist/
+.turbo/
+coverage/
+.env*.local
+*.log
+__*.html
+public/images/candidates/

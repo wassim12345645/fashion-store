@@ -1,0 +1,13 @@
+{
+  "name": "Elbasni — البسني",
+  "short_name": "Elbasni",
+  "description": "Casual Algerian streetwear — hoodies, jackets, jeans and tees, cash on delivery across 58 wilayas.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101014",
+  "theme_color": "#101014",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
