@@ -19,7 +19,7 @@ const TEXT = {
     seller: 'بائع',
     sellerDesc: 'لوحة البائع ومنتجاتك — يحتاج رمز الدخول',
     customer: 'زبون',
-    customerDesc: 'تصفّح المتجر واطلب عبر الواتساب — تسجيل الدخول اختياري من الأعلى',
+    customerDesc: 'سجّل الدخول بحسابك للطلب عبر الواتساب ومتابعة طلباتك',
     guest: 'ضيف — اختبار',
     guestDesc: 'تصفّح وجرّب المتجر كاملاً، بدون حساب وبدون رمز',
     badge: 'بدون تسجيل',
@@ -32,7 +32,7 @@ const TEXT = {
     seller: 'Vendeur',
     sellerDesc: 'Votre espace vendeur et vos produits — code requis',
     customer: 'Client',
-    customerDesc: 'Parcourez la boutique et commandez via WhatsApp — connexion facultative en haut',
+    customerDesc: 'Connectez-vous pour commander via WhatsApp et suivre vos commandes',
     guest: 'Invité — test',
     guestDesc: 'Parcourez et testez toute la boutique, sans compte ni code',
     badge: 'Sans inscription',
@@ -45,7 +45,7 @@ const TEXT = {
     seller: 'Seller',
     sellerDesc: 'Your seller panel and products — access code required',
     customer: 'Customer',
-    customerDesc: 'Browse the shop and order on WhatsApp — sign-in is optional from the top',
+    customerDesc: 'Sign in to your account to order and track your orders',
     guest: 'Guest — test',
     guestDesc: 'Browse and try the whole shop, no account and no code',
     badge: 'No sign-up',
@@ -55,10 +55,8 @@ const TEXT = {
 /**
  * The front door of the shop: pick a role first.
  * Admin → /admin/login (code), Seller → /seller/login (code),
- * Customer → straight into the shop like a guest (sign-in with Google
- * stays optional from the header — no account is required to browse or
- * order), Guest → straight into the shop, no Gmail and no code
- * (just a cookie remembering the choice).
+ * Customer → account sign-in (Google test), Guest → straight into
+ * the shop, no Gmail and no code (just a cookie remembering the choice).
  */
 export default function WelcomePage() {
   const router = useRouter();
@@ -81,9 +79,11 @@ export default function WelcomePage() {
       router.push(role === 'ADMIN' ? '/admin' : '/admin/login');
     } else if (next === 'seller') {
       router.push(role === 'SELLER' || role === 'ADMIN' ? '/seller' : '/seller/login');
+    } else if (next === 'customer') {
+      // Customer goes through the account sign-in first (Google test).
+      // Already-signed-in users skip straight to the shop.
+      router.push(role ? '/' : '/auth/signin');
     } else {
-      // Customer AND guest both go straight into the shop — no forced
-      // sign-in. Google sign-in stays available from the header/account.
       router.push('/');
     }
   };
