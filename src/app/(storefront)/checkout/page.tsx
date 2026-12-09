@@ -10,6 +10,7 @@ import { useShippingStore, computeShipping } from '@/store/useShippingStore';
 import { CheckoutForm, CheckoutData } from '@/components/storefront/CheckoutForm';
 import { formatPrice } from '@/lib/utils';
 import { sellerIdForProduct } from '@/lib/sellers';
+import { productDisplayName } from '@/lib/productName';
 import { getWilayaName, getCommuneName } from '@/data/algeria';
 import { buildWhatsAppOrderUrl, STORE_WHATSAPP_PHONE } from '@/lib/whatsapp';
 
@@ -86,12 +87,7 @@ export default function CheckoutPage() {
         id: newOrderId,
         createdAt: new Date().toISOString(),
         items: items.map((item) => ({
-          name:
-            currentLanguage === 'fr'
-              ? item.product.details.title_fr || item.product.details.title
-              : currentLanguage === 'en'
-                ? item.product.details.title_en || item.product.details.title
-                : item.product.details.title_ar || item.product.details.title,
+          name: productDisplayName(item.product),
           size: item.variant.size,
           color: item.variant.color,
           quantity: item.quantity,
@@ -248,12 +244,7 @@ export default function CheckoutPage() {
                 <div className="space-y-3 mb-6 max-h-64 overflow-y-auto">
                   {items.map((item) => {
                     const image = item.product.images[0]?.url;
-                    const title =
-                      currentLanguage === 'ar'
-                        ? item.product.details.title_ar || item.product.details.title
-                        : currentLanguage === 'fr'
-                        ? item.product.details.title_fr || item.product.details.title
-                        : item.product.details.title_en || item.product.details.title;
+                    const title = productDisplayName(item.product);
                     return (
                       <div key={item.id} className="flex items-center gap-4">
                         {image ? (

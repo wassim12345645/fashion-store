@@ -59,7 +59,7 @@ export function buildWhatsAppOrderUrl(
 
     message += `📦 *المنتجات:*\n`;
     data.items.forEach((item, idx) => {
-      const title = item.product.details.title_ar || item.product.details.title;
+      const title = item.product.details.title_en || item.product.details.title;
       message += `${idx + 1}. *${title}*\n`;
       message += `   - اللون: ${item.variant.color || '-'}\n`;
       message += `   - المقاس: ${item.variant.size || '-'}\n`;
@@ -87,7 +87,7 @@ export function buildWhatsAppOrderUrl(
 
     message += `📦 *Produits:*\n`;
     data.items.forEach((item, idx) => {
-      const title = item.product.details.title_fr || item.product.details.title;
+      const title = item.product.details.title_en || item.product.details.title;
       message += `${idx + 1}. *${title}*\n`;
       message += `   - Couleur: ${item.variant.color || '-'}\n`;
       message += `   - Taille: ${item.variant.size || '-'}\n`;

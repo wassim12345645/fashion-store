@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useCartStore } from '@/store/useCartStore';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { formatPrice } from '@/lib/utils';
+import { productDisplayName } from '@/lib/productName';
 
 export function CartDrawer() {
   const { language } = useLanguageStore();
@@ -126,12 +127,7 @@ export function CartDrawer() {
                 <ul className="space-y-4">
                   {items.map((item) => {
                     const image = item.product.images[0]?.url;
-                    const title =
-                      currentLanguage === 'ar'
-                        ? item.product.details.title_ar || item.product.details.title
-                        : currentLanguage === 'fr'
-                        ? item.product.details.title_fr || item.product.details.title
-                        : item.product.details.title_en || item.product.details.title;
+                    const title = productDisplayName(item.product);
 
                     return (
                       <motion.li

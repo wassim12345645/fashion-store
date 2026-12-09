@@ -13,6 +13,7 @@ import { useCategoriesStore } from '@/store/useCategoriesStore';
 import { useShopsStore } from '@/store/useShopsStore';
 import { useProductsStore } from '@/store/useProductsStore';
 import { sellerById, sellerIdOfProduct } from '@/lib/sellers';
+import { productDisplayName } from '@/lib/productName';
 import { wilayaDisplayName, communeDisplayName } from '@/lib/wilayaNames';
 import { collectionName } from '@/data/collections';
 import productService from '@/services/productService';
@@ -53,18 +54,16 @@ const TEXT = {
     mineBadge: 'منتجي',
     catalogBadge: 'الكتالوج',
     emptyProducts: 'لا منتجات بعد — أضف أول منتج.',
-    nameAr: 'الاسم (عربي) *',
-    nameFr: 'الاسم (فرنسي)',
-    nameEn: 'الاسم (إنجليزي) *',
-    descAr: 'الوصف (عربي)',
-    descFr: 'الوصف (فرنسي)',
-    descEn: 'الوصف (إنجليزي)',
+    productName: 'اسم المنتج *',
+    description: 'الوصف',
+    customColor: 'لون آخر؟ اكتبه هنا',
+    addColor: 'إضافة',
     category: 'التصنيف',
     price: 'السعر (د.ج) *',
     image: 'رابط الصورة',
-    sizes: 'المقاسات (افصل بفاصلة)',
-    colors: 'الألوان (افصل بفاصلة)',
-    nameRequired: 'الاسم الإنجليزي مطلوب.',
+    sizes: 'المقاسات',
+    colors: 'الألوان',
+    nameRequired: 'اسم المنتج مطلوب.',
     priceRequired: 'أدخل سعراً صحيحاً أكبر من صفر.',
     statuses: { pending: 'في الانتظار', confirmed: 'مؤكد', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' },
   },
@@ -101,18 +100,16 @@ const TEXT = {
     mineBadge: 'Le mien',
     catalogBadge: 'Catalogue',
     emptyProducts: 'Aucun produit — ajoutez le premier.',
-    nameAr: 'Nom (arabe)',
-    nameFr: 'Nom (français) *',
-    nameEn: 'Nom (anglais) *',
-    descAr: 'Description (arabe)',
-    descFr: 'Description (français)',
-    descEn: 'Description (anglais)',
+    productName: 'Nom du produit *',
+    description: 'Description',
+    customColor: 'Autre couleur ? Écrivez-la ici',
+    addColor: 'Ajouter',
     category: 'Catégorie',
     price: 'Prix (DZD) *',
     image: 'URL de l\'image',
-    sizes: 'Tailles (séparées par des virgules)',
-    colors: 'Couleurs (séparées par des virgules)',
-    nameRequired: 'Le nom anglais est requis.',
+    sizes: 'Tailles',
+    colors: 'Couleurs',
+    nameRequired: 'Le nom du produit est requis.',
     priceRequired: 'Entrez un prix valide supérieur à 0.',
     statuses: { pending: 'En attente', confirmed: 'Confirmée', shipped: 'Expédiée', delivered: 'Livrée', cancelled: 'Annulée' },
   },
@@ -149,18 +146,16 @@ const TEXT = {
     mineBadge: 'Mine',
     catalogBadge: 'Catalog',
     emptyProducts: 'No products yet — add the first one.',
-    nameAr: 'Name (Arabic)',
-    nameFr: 'Name (French)',
-    nameEn: 'Name (English) *',
-    descAr: 'Description (Arabic)',
-    descFr: 'Description (French)',
-    descEn: 'Description (English)',
+    productName: 'Product name *',
+    description: 'Description',
+    customColor: 'Another color? Type it here',
+    addColor: 'Add',
     category: 'Category',
     price: 'Price (DZD) *',
     image: 'Image URL',
-    sizes: 'Sizes (comma separated)',
-    colors: 'Colors (comma separated)',
-    nameRequired: 'The English name is required.',
+    sizes: 'Sizes',
+    colors: 'Colors',
+    nameRequired: 'The product name is required.',
     priceRequired: 'Enter a valid price greater than 0.',
     statuses: { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' },
   },
@@ -192,23 +187,23 @@ function slugify(value: string) {
 }
 
 interface ProductDraft {
-  nameAr: string;
-  nameFr: string;
-  nameEn: string;
-  descAr: string;
-  descFr: string;
-  descEn: string;
+  name: string;
+  description: string;
   categorySlug: string;
   price: string;
   image: string;
-  sizes: string;
-  colors: string;
+  sizes: string[];
+  colors: string[];
+  customColor: string;
 }
 
 const EMPTY_DRAFT: ProductDraft = {
-  nameAr: '', nameFr: '', nameEn: '', descAr: '', descFr: '', descEn: '',
-  categorySlug: 'hoodies', price: '', image: '', sizes: 'M', colors: 'Black',
+  name: '', description: '', categorySlug: 'hoodies', price: '', image: '',
+  sizes: ['M'], colors: ['Black'], customColor: '',
 };
+
+const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const COLOR_PALETTE = ['Black', 'White', 'Grey', 'Navy', 'Blue', 'Khaki', 'Olive', 'Sand', 'Ecru'];
 
 /** Seller home — guarded to SELLER (or ADMIN) sessions. Each seller runs his
  *  own shop (mixed products), manages his catalog, and confirms delivery. */
@@ -369,7 +364,7 @@ export default function SellerPage() {
   };
 
   const buildProduct = (existing?: Product): Product | null => {
-    if (!draft.nameEn.trim()) {
+    if (!draft.name.trim()) {
       setFormError(t.nameRequired);
       return null;
     }
@@ -378,11 +373,9 @@ export default function SellerPage() {
       setFormError(t.priceRequired);
       return null;
     }
-    const sizes = draft.sizes.split(',').map((s) => s.trim()).filter(Boolean);
-    const colors = draft.colors.split(',').map((s) => s.trim()).filter(Boolean);
-    const sizeList = sizes.length ? sizes : ['M'];
-    const colorList = colors.length ? colors : ['Black'];
-    const handle = existing?.handle || uniqueHandle(slugify(draft.nameEn));
+    const sizeList = draft.sizes.length ? draft.sizes : ['M'];
+    const colorList = draft.colors.length ? draft.colors : ['Black'];
+    const handle = existing?.handle || uniqueHandle(slugify(draft.name));
     const variants = sizeList
       .flatMap((size) => colorList.map((color) => ({ size, color })))
       .slice(0, 8)
@@ -404,14 +397,14 @@ export default function SellerPage() {
       created_at: existing?.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
       details: {
-        title: draft.nameEn.trim(),
-        title_ar: draft.nameAr.trim() || draft.nameEn.trim(),
-        title_fr: draft.nameFr.trim() || draft.nameEn.trim(),
-        title_en: draft.nameEn.trim(),
-        description: draft.descEn.trim(),
-        description_ar: draft.descAr.trim(),
-        description_fr: draft.descFr.trim(),
-        description_en: draft.descEn.trim(),
+        title: draft.name.trim(),
+        title_ar: draft.name.trim(),
+        title_fr: draft.name.trim(),
+        title_en: draft.name.trim(),
+        description: draft.description.trim(),
+        description_ar: draft.description.trim(),
+        description_fr: draft.description.trim(),
+        description_en: draft.description.trim(),
         vendor: displayName || profile?.name || 'Elbasni',
         product_type: draft.categorySlug,
         tags: [],
@@ -424,7 +417,7 @@ export default function SellerPage() {
         {
           id: 'img-0',
           url: draft.image.trim() || '/images/photos/hoodie-020.jpg',
-          alt: draft.nameEn.trim(),
+          alt: draft.name.trim(),
           position: 0,
         },
       ],
@@ -452,56 +445,59 @@ export default function SellerPage() {
 
   const startEditProduct = (product: Product) => {
     setDraft({
-      nameAr: product.details.title_ar || '',
-      nameFr: product.details.title_fr || '',
-      nameEn: product.details.title_en || product.details.title || '',
-      descAr: product.details.description_ar || '',
-      descFr: product.details.description_fr || '',
-      descEn: product.details.description_en || product.details.description || '',
+      name: product.details.title_en || product.details.title || '',
+      description: product.details.description_en || product.details.description || '',
       categorySlug: product.category_id || collections[0]?.slug || 'hoodies',
       price: String(product.variants[0]?.price ?? ''),
       image: product.images[0]?.url || '',
-      sizes: [...new Set(product.variants.map((v) => v.size))].join(', '),
-      colors: [...new Set(product.variants.map((v) => v.color))].join(', '),
+      sizes: [...new Set(product.variants.map((v) => v.size))],
+      colors: [...new Set(product.variants.map((v) => v.color))],
+      customColor: '',
     });
     setEditingProductId(product.id);
     setShowProductForm(true);
     setFormError(null);
   };
 
-  const productTitle = (p: Product) =>
-    (currentLanguage === 'ar' ? p.details.title_ar : currentLanguage === 'fr' ? p.details.title_fr : p.details.title_en) ||
-    p.details.title;
+  const productTitle = (p: Product) => productDisplayName(p);
 
   const shopInputClass =
     'w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-900 outline-none transition-all placeholder:text-neutral-400 focus:border-primary-500 focus:bg-white focus:ring-2 focus:ring-primary-500/20';
   const shopLabelClass = 'mb-1.5 block text-xs font-semibold text-neutral-500';
 
+  const toggleDraftList = (key: 'sizes' | 'colors', value: string) =>
+    setDraft((d) => {
+      const list = d[key].includes(value) ? d[key].filter((x) => x !== value) : [...d[key], value];
+      return key === 'sizes' ? { ...d, sizes: list } : { ...d, colors: list };
+    });
+
+  const addCustomColor = () => {
+    const c = draft.customColor.trim();
+    if (!c) return;
+    setDraft((d) => ({
+      ...d,
+      colors: d.colors.includes(c) ? d.colors : [...d.colors, c],
+      customColor: '',
+    }));
+  };
+
+  const chipClass = (active: boolean) =>
+    cn(
+      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all',
+      active
+        ? 'border-neutral-900 bg-neutral-900 text-white'
+        : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400'
+    );
+
   const renderProductFields = () => (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <label className="block">
-        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.nameAr}</span>
-        <input type="text" value={draft.nameAr} onChange={(e) => setDraft((d) => ({ ...d, nameAr: e.target.value }))} className={cn(shopInputClass, 'font-arabic')} />
+        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.productName}</span>
+        <input type="text" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className={shopInputClass} />
       </label>
-      <label className="block">
-        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.nameFr}</span>
-        <input type="text" value={draft.nameFr} onChange={(e) => setDraft((d) => ({ ...d, nameFr: e.target.value }))} className={shopInputClass} />
-      </label>
-      <label className="block">
-        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.nameEn}</span>
-        <input type="text" value={draft.nameEn} onChange={(e) => setDraft((d) => ({ ...d, nameEn: e.target.value }))} className={shopInputClass} />
-      </label>
-      <label className="block">
-        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.descAr}</span>
-        <input type="text" value={draft.descAr} onChange={(e) => setDraft((d) => ({ ...d, descAr: e.target.value }))} className={cn(shopInputClass, 'font-arabic')} />
-      </label>
-      <label className="block">
-        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.descFr}</span>
-        <input type="text" value={draft.descFr} onChange={(e) => setDraft((d) => ({ ...d, descFr: e.target.value }))} className={shopInputClass} />
-      </label>
-      <label className="block">
-        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.descEn}</span>
-        <input type="text" value={draft.descEn} onChange={(e) => setDraft((d) => ({ ...d, descEn: e.target.value }))} className={shopInputClass} />
+      <label className="block sm:col-span-2">
+        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.description}</span>
+        <input type="text" value={draft.description} onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} className={shopInputClass} />
       </label>
       <label className="block">
         <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.category}</span>
@@ -519,14 +515,67 @@ export default function SellerPage() {
         <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.image}</span>
         <input type="text" dir="ltr" value={draft.image} onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))} className={shopInputClass} />
       </label>
-      <label className="block">
+      <div className="sm:col-span-2 lg:col-span-3">
         <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.sizes}</span>
-        <input type="text" dir="ltr" value={draft.sizes} onChange={(e) => setDraft((d) => ({ ...d, sizes: e.target.value }))} className={shopInputClass} />
-      </label>
-      <label className="block">
+        <div className="flex flex-wrap gap-2">
+          {SIZE_OPTIONS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => toggleDraftList('sizes', s)}
+              aria-pressed={draft.sizes.includes(s)}
+              className={chipClass(draft.sizes.includes(s))}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="sm:col-span-2 lg:col-span-3">
         <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.colors}</span>
-        <input type="text" dir="ltr" value={draft.colors} onChange={(e) => setDraft((d) => ({ ...d, colors: e.target.value }))} className={shopInputClass} />
-      </label>
+        <div className="flex flex-wrap gap-2">
+          {[...COLOR_PALETTE, ...draft.colors.filter((c) => !COLOR_PALETTE.includes(c))].map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => toggleDraftList('colors', c)}
+              aria-pressed={draft.colors.includes(c)}
+              className={chipClass(draft.colors.includes(c))}
+            >
+              <span
+                className="h-3 w-3 rounded-full border border-black/10"
+                style={{ backgroundColor: COLOR_HEX[c] || '#111111' }}
+              />
+              {c}
+            </button>
+          ))}
+        </div>
+        <div className="mt-2 flex max-w-sm gap-2">
+          <input
+            type="text"
+            value={draft.customColor}
+            onChange={(e) => setDraft((d) => ({ ...d, customColor: e.target.value }))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addCustomColor();
+              }
+            }}
+            placeholder={t.customColor}
+            className={shopInputClass}
+          />
+          <button
+            type="button"
+            onClick={addCustomColor}
+            className={cn(
+              'shrink-0 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-semibold text-neutral-700 transition-colors hover:border-neutral-400',
+              isRTL && 'font-arabic'
+            )}
+          >
+            {t.addColor}
+          </button>
+        </div>
+      </div>
     </div>
   );
 

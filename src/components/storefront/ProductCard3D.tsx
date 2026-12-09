@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import type { Product } from '@/types/product';
 import { formatPrice } from '@/lib/utils';
+import { productDisplayName } from '@/lib/productName';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { ShoppingBag } from 'lucide-react';
 
@@ -26,13 +27,8 @@ export const ProductCard3D = ({ product, onAddToCart, onQuickView }: ProductCard
   // SSR-safe language fallback (default to 'ar' for SSR)
   const currentLanguage = mounted ? language : 'ar';
 
-  // Get localized title
-  const title =
-    currentLanguage === 'ar'
-      ? product.details.title_ar || product.details.title
-      : currentLanguage === 'fr'
-      ? product.details.title_fr || product.details.title
-      : product.details.title_en || product.details.title;
+  // Authored name (never switches with UI language)
+  const title = productDisplayName(product);
 
   // Get first variant for pricing
   const defaultVariant = product.variants[0];

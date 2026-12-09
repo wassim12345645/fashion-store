@@ -13,6 +13,7 @@ import productService from '@/services/productService';
 import { useCartStore } from '@/store/useCartStore';
 import type { Product, ProductVariant } from '@/types/product';
 import { formatPrice } from '@/lib/utils';
+import { productDisplayName } from '@/lib/productName';
 import { STORE_WHATSAPP_PHONE } from '@/lib/whatsapp';
 
 // The WebGL viewer never runs on the server; a shimmer stands in for it.
@@ -160,12 +161,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
   const defaultVariant = product.variants[0];
   const priceInfo = productService.getPriceInfo(selectedVariant ?? defaultVariant);
   const rating = productService.getRating(product.variants.length);
-  const title =
-    currentLanguage === 'ar'
-      ? product.details.title_ar || product.details.title
-      : currentLanguage === 'fr'
-      ? product.details.title_fr || product.details.title
-      : product.details.title_en || product.details.title;
+  const title = productDisplayName(product);
 
   const description =
     currentLanguage === 'ar'

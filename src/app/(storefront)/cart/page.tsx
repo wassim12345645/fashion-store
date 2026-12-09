@@ -7,6 +7,7 @@ import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Truck } from 'lucide-reac
 import { useCartStore } from '@/store/useCartStore';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { formatPrice, cn } from '@/lib/utils';
+import { productDisplayName } from '@/lib/productName';
 
 const FREE_SHIPPING_THRESHOLD = 15000;
 const SHIPPING_FEE = 600;
@@ -39,12 +40,7 @@ export default function CartPage() {
   const shipping = total === 0 || total > FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
   const progress = Math.min(100, (total / FREE_SHIPPING_THRESHOLD) * 100);
 
-  const itemTitle = (item: (typeof items)[number]) =>
-    currentLanguage === 'ar'
-      ? item.product.details.title_ar || item.product.details.title
-      : currentLanguage === 'fr'
-      ? item.product.details.title_fr || item.product.details.title
-      : item.product.details.title_en || item.product.details.title;
+  const itemTitle = (item: (typeof items)[number]) => productDisplayName(item.product);
 
   return (
     <div className="container-custom py-10 lg:py-14">
