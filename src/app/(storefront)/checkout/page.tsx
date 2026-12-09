@@ -9,6 +9,7 @@ import { useOrdersStore, type PlacedOrder } from '@/store/useOrdersStore';
 import { useShippingStore, computeShipping } from '@/store/useShippingStore';
 import { CheckoutForm, CheckoutData } from '@/components/storefront/CheckoutForm';
 import { formatPrice } from '@/lib/utils';
+import { sellerIdForProduct } from '@/lib/sellers';
 import { getWilayaName, getCommuneName } from '@/data/algeria';
 import { buildWhatsAppOrderUrl, STORE_WHATSAPP_PHONE } from '@/lib/whatsapp';
 
@@ -95,7 +96,7 @@ export default function CheckoutPage() {
           color: item.variant.color,
           quantity: item.quantity,
           price: item.variant.price,
-          categorySlug: item.product.category_id,
+          productId: item.product.id,
         })),
         subtotal,
         shipping,
@@ -113,7 +114,7 @@ export default function CheckoutPage() {
         // Client-only cancel token: raw value goes to the confirmation
         // email link + website cancel; the DB keeps only its sha256 hash.
         cancelToken: crypto.randomUUID(),
-        categorySlug: items[0]?.product.category_id,
+        sellerId: sellerIdForProduct(items[0]?.product.id),
       };
       addOrder(placedOrder);
 

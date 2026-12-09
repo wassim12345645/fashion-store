@@ -6,8 +6,6 @@ import { motion } from 'framer-motion';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { collectionName, collectionDescription, type CollectionMeta } from '@/data/collections';
 import { useCategoriesStore } from '@/store/useCategoriesStore';
-import { findSellerByCategory } from '@/lib/sellers';
-import { Store } from 'lucide-react';
 import productService from '@/services/productService';
 
 interface CountEntry {
@@ -38,9 +36,6 @@ export default function CollectionsPage() {
 
   const categories = collections.filter((collection) => collection.kind === 'category');
   const edits = collections.filter((collection) => collection.kind === 'edit');
-  const sellerBySlug = Object.fromEntries(
-    collections.map((c) => [c.slug, findSellerByCategory(c.slug)?.name])
-  );
 
   const renderCard = (collection: CollectionMeta, index: number) => {
     const count = counts[collection.slug];
@@ -66,13 +61,7 @@ export default function CollectionsPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/50 to-transparent" />
 
           <div className="absolute inset-x-0 bottom-0 p-5 text-white" style={{ transform: 'translateZ(30px)' }}>
-            {sellerBySlug[collection.slug] && (
-              <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary-500 px-2.5 py-1 text-[11px] font-bold text-neutral-950">
-                <Store className="h-3.5 w-3.5" />
-                {sellerBySlug[collection.slug]}
-              </span>
-            )}
-            <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-300">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-300">
               {count !== undefined
                 ? `${count} ${label('قطعة', count === 1 ? 'pièce' : 'pièces', count === 1 ? 'item' : 'items')}`
                 : '\u00A0'}

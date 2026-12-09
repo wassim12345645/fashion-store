@@ -58,7 +58,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         // Built-in sellers — each seller has his own sign-in code (env-driven
-        // per seller, see SELLER_PROFILES) and his own category. The WSM Shop
+        // per seller, see SELLER_PROFILES) and his own shop. The WSM Shop
         // profile keeps the legacy SELLER_EMAIL mailbox + SELLER_CODE.
         const loginEmail = credentials.email.toLowerCase()
         for (const profile of SELLER_PROFILES) {
@@ -72,7 +72,6 @@ export const authOptions: NextAuthOptions = {
               name: profile.name,
               role: 'SELLER',
               sellerId: profile.id,
-              categorySlug: profile.categorySlug,
             }
           }
         }
@@ -112,7 +111,6 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id
         token.role = (user as any).role
         token.sellerId = (user as any).sellerId
-        token.categorySlug = (user as any).categorySlug
       }
       if (trigger === 'update' && session) {
         token.name = session.name
@@ -125,7 +123,6 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id as string
         session.user.role = (token.role as string) || 'USER'
         session.user.sellerId = token.sellerId
-        session.user.categorySlug = token.categorySlug
         // Fallbacks so Google customers always have an identity in the UI
         if (!session.user.name && token.name) session.user.name = token.name
       }
@@ -170,14 +167,12 @@ declare module 'next-auth' {
       image?: string | null
       role: string
       sellerId?: string
-      categorySlug?: string
     }
   }
 
   interface User {
     role: string
     sellerId?: string
-    categorySlug?: string
   }
 }
 
@@ -186,6 +181,5 @@ declare module 'next-auth/jwt' {
     id: string
     role: string
     sellerId?: string
-    categorySlug?: string
   }
 }

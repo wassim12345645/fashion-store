@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { sha256, wilayaEnumFromCode, toPlacedOrder } from '@/lib/orders';
-import { findSellerByCategory } from '@/lib/sellers';
+import { sellerIdForProduct } from '@/lib/sellers';
 import type { PlacedOrder } from '@/store/useOrdersStore';
 
 /**
@@ -70,8 +70,8 @@ export async function POST(req: NextRequest) {
           itemsJson: order.items,
           customerEmail: email,
           cancelTokenHash: order.cancelToken ? sha256(order.cancelToken) : null,
-          sellerId: findSellerByCategory(order.items[0]?.categorySlug)?.id || null,
-          categorySlug: order.items[0]?.categorySlug || null,
+          sellerId: order.sellerId || sellerIdForProduct(order.items[0]?.productId),
+          categorySlug: null,
         },
       });
     } catch (err) {

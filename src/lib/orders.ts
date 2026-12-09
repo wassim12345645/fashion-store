@@ -121,7 +121,6 @@ export function toPlacedOrder(row: any): PlacedOrder {
       address: row.shippingStreet,
     },
     sellerId: row.sellerId || undefined,
-    categorySlug: row.categorySlug || undefined,
     status: DB_STATUS_TO_LOCAL[row.status] || 'pending',
   };
 }

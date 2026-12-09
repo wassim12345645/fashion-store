@@ -1,8 +1,8 @@
 /**
  * Built-in seller profiles. Each seller signs in with his own email + code
- * (code from his env var, falling back to the default) and owns one store
- * category: he manages it from his panel and confirms delivery for the
- * orders in it (visible in the admin dashboard/orders).
+ * (code from his env var, falling back to the default) and runs his own
+ * SHOP: he sells a mix of garment types (joggers, jackets, hoodies…), his
+ * orders carry his sellerId, and he confirms delivery from his panel.
  */
 export interface SellerProfile {
   id: string;
@@ -11,8 +11,6 @@ export interface SellerProfile {
   /** Env var holding this seller's entry code. */
   codeEnv: string;
   defaultCode: string;
-  /** The single category this seller sells in. */
-  categorySlug: string;
 }
 
 export const SELLER_PROFILES: SellerProfile[] = [
@@ -22,7 +20,6 @@ export const SELLER_PROFILES: SellerProfile[] = [
     email: 'wsmshop@elbasni.dz',
     codeEnv: 'SELLER_CODE',
     defaultCode: '24',
-    categorySlug: 'hoodies',
   },
   {
     id: 'chakib',
@@ -30,7 +27,6 @@ export const SELLER_PROFILES: SellerProfile[] = [
     email: 'chakibshop@elbasni.dz',
     codeEnv: 'SELLER_CHAKIB_CODE',
     defaultCode: '77',
-    categorySlug: 'jackets',
   },
   {
     id: 'aymen',
@@ -38,7 +34,6 @@ export const SELLER_PROFILES: SellerProfile[] = [
     email: 'aymenshop@elbasni.dz',
     codeEnv: 'SELLER_AYMEN_CODE',
     defaultCode: '55',
-    categorySlug: 'shirts',
   },
 ];
 
@@ -51,12 +46,25 @@ export function findSellerByEmail(email: string): SellerProfile | undefined {
   return SELLER_PROFILES.find((p) => p.email.toLowerCase() === target);
 }
 
-export function findSellerByCategory(slug: string | null | undefined): SellerProfile | undefined {
-  if (!slug) return undefined;
-  return SELLER_PROFILES.find((p) => p.categorySlug === slug);
-}
-
 export function sellerById(id: string | null | undefined): SellerProfile | undefined {
   if (!id) return undefined;
   return SELLER_PROFILES.find((p) => p.id === id);
+}
+
+/**
+ * Which shop a product belongs to. Deterministic hash of the product id, so
+ * every shop ends up with a mix of garment types (joggers AND jackets, …)
+ * and the attribution is identical on client and server.
+ */
+export function sellerIdForProduct(productId: string | null | undefined): string {
+  if (!productId) return SELLER_PROFILES[0].id;
+  let h = 0;
+  for (let i = 0; i < productId.length; i++) {
+    h = (h * 31 + productId.charCodeAt(i)) >>> 0;
+  }
+  return SELLER_PROFILES[h % SELLER_PROFILES.length].id;
+}
+
+export function sellerOfProductId(productId: string | null | undefined): SellerProfile {
+  return sellerById(sellerIdForProduct(productId)) || SELLER_PROFILES[0];
 }

@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Sparkles, Store } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { getDictionary } from '@/dictionaries';
 import { collectionName, collectionDescription } from '@/data/collections';
 import { useCategoriesStore } from '@/store/useCategoriesStore';
-import { findSellerByCategory } from '@/lib/sellers';
+import { useShopsStore } from '@/store/useShopsStore';
+import { SELLER_PROFILES, sellerIdForProduct } from '@/lib/sellers';
 import productService from '@/services/productService';
 
 export default function CategoriesPage() {
@@ -16,6 +17,7 @@ export default function CategoriesPage() {
   const [mounted, setMounted] = useState(false);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const collections = useCategoriesStore((s) => s.collections);
+  const branding = useShopsStore((s) => s.branding);
 
   useEffect(() => {
     setMounted(true);
@@ -38,10 +40,17 @@ export default function CategoriesPage() {
 
   const categories = collections.filter((collection) => collection.kind === 'category');
   const edits = collections.filter((collection) => collection.kind === 'edit');
-  // Shop name per category (seller-owned categories carry their seller)
-  const sellerBySlug = Object.fromEntries(
-    collections.map((c) => [c.slug, findSellerByCategory(c.slug)?.name])
-  );
+  // Each shop = one seller with his own mixed catalog (joggers, jackets, …)
+  const allProducts = productService.getMockProducts().products;
+  const shops = SELLER_PROFILES.map((seller) => {
+    const products = allProducts.filter((p) => sellerIdForProduct(p.id) === seller.id);
+    return {
+      seller,
+      displayName: branding[seller.id]?.displayName?.trim() || seller.name,
+      cover: branding[seller.id]?.image?.trim() || products[0]?.images[0]?.url,
+      count: products.length,
+    };
+  });
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white" dir={isRTL ? 'rtl' : 'ltr'}>
@@ -67,6 +76,59 @@ export default function CategoriesPage() {
       </section>
 
       <main className="container-custom py-14">
+        {/* Shops — each seller's own storefront (mixed products) */}
+        <section aria-labelledby="shops-heading" className="mb-16">
+          <h2 id="shops-heading" className="font-display text-2xl font-bold sm:text-3xl">
+            {label('متاجرنا', 'Nos boutiques', 'Our shops')}
+          </h2>
+          <p className="mt-2 text-sm text-neutral-400">
+            {label(
+              'كل متجر يبيع تشكيلته الخاصة — جوغر، جاكيتات، هودي وأكثر.',
+              'Chaque boutique vend sa propre sélection — joggings, vestes, hoodies et plus.',
+              'Each shop sells its own mix — joggers, jackets, hoodies and more.'
+            )}
+          </p>
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {shops.map((shop, index) => (
+              <motion.div
+                key={shop.seller.id}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-60px' }}
+                transition={{ duration: 0.5, delay: index * 0.08 }}
+              >
+                <Link
+                  href={`/shops/${shop.seller.id}`}
+                  className="group block overflow-hidden rounded-3xl border border-white/10 bg-neutral-900 transition-all duration-500 hover:-translate-y-1 hover:border-primary-500/50 hover:shadow-2xl hover:shadow-primary-500/10"
+                >
+                  <div className="aspect-[16/9] overflow-hidden bg-neutral-800">
+                    {shop.cover && (
+                      <img
+                        src={shop.cover}
+                        alt={shop.displayName}
+                        className="h-full w-full object-cover opacity-80 transition-all duration-700 group-hover:scale-105 group-hover:opacity-100"
+                      />
+                    )}
+                  </div>
+                  <div className="p-5">
+                    <h3 className="font-display text-xl font-bold transition-colors group-hover:text-primary-300">
+                      {shop.displayName}
+                    </h3>
+                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-400">
+                      {shop.count}{' '}
+                      {label('منتج', shop.count === 1 ? 'produit' : 'produits', shop.count === 1 ? 'product' : 'products')}
+                    </p>
+                    <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-400 transition-all group-hover:gap-2.5">
+                      {label('دخول المتجر', 'Visiter la boutique', 'Visit shop')}
+                      <span aria-hidden="true">{isRTL ? '←' : '→'}</span>
+                    </span>
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
         {/* Real product categories */}
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((collection, index) => (
@@ -89,13 +151,7 @@ export default function CategoriesPage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/60 to-transparent" />
 
                 <div className="relative z-10">
-                  {sellerBySlug[collection.slug] && (
-                    <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary-500 px-2.5 py-1 text-[11px] font-bold text-neutral-950">
-                      <Store className="h-3.5 w-3.5" />
-                      {sellerBySlug[collection.slug]}
-                    </span>
-                  )}
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-400">
                     {counts[collection.slug] ?? 0}{' '}
                     {label('قطعة', counts[collection.slug] === 1 ? 'pièce' : 'pièces', counts[collection.slug] === 1 ? 'item' : 'items')}
                   </span>
