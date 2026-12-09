@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { getDictionary } from '@/dictionaries';
 import { useCartStore } from '@/store/useCartStore';
-import { useOrdersStore } from '@/store/useOrdersStore';
+import { useOrdersStore, type PlacedOrder } from '@/store/useOrdersStore';
 import { useShippingStore, computeShipping } from '@/store/useShippingStore';
 import { CheckoutForm, CheckoutData } from '@/components/storefront/CheckoutForm';
 import { formatPrice } from '@/lib/utils';
@@ -81,7 +81,7 @@ export default function CheckoutPage() {
       }
       
       // Persist the order so it shows up on /account/orders
-      addOrder({
+      const placedOrder: PlacedOrder = {
         id: newOrderId,
         createdAt: new Date().toISOString(),
         items: items.map((item) => ({
@@ -109,7 +109,19 @@ export default function CheckoutPage() {
           address: data.address,
         },
         status: 'pending',
-      });
+      };
+      addOrder(placedOrder);
+
+      // Send the branded confirmation email to the customer (Gmail).
+      // Best-effort: a mail failure must never fail the order itself.
+      fetch('/api/orders/confirm', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          order: placedOrder,
+          language: currentLanguage === 'fr' || currentLanguage === 'en' ? currentLanguage : 'ar',
+        }),
+      }).catch((err) => console.warn('Confirmation email failed:', err));
 
       // Clear cart after successful order (success flag first so the
       // empty-cart guard never races the confirmation screen)

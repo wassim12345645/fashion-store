@@ -40,6 +40,8 @@
 - Persist orders/products to PostgreSQL instead of localStorage (checkout + admin currently use local stores; DB is up and seeded)
 
 ## Current Work
+- **Gmail order emails wired** (user: "ndiro el gmail bah tdkhl k customer... yjik mail bli chriti mn elbesni"): `src/lib/email.ts` (Nodemailer → smtp.gmail.com, branded AR/FR/EN template with items/totals/delivery/payment, HTML escaping) + `POST /api/orders/confirm` route. Checkout fires it best-effort after saving the order (never blocks checkout). Route verified live (500 "Failed to send email" with empty creds, as expected). **Blocked on user credentials**: `GMAIL_USER` + `GMAIL_APP_PASSWORD` are empty placeholders in `.env` — once provided, fill them, place a test order with the customer's email, and confirm arrival.
+- **WhatsApp order test PASSED end-to-end**: checkout → واتساب → wa.me link → WhatsApp Web (user scanned QR) → Send pressed → message delivered (✓✓) in the `+213 793 538 952` self-chat. Store number in code verified as the user's own.
 - Google OAuth: real Client ID + Secret in `.env` (client `elbasni`, redirect URIs: localhost:3000 + theta-livid.vercel.app) — sign-in reaches Google correctly
 - PostgreSQL 17 on `F:\PostgreSQL\17`, service `postgresql-x64-17` running, DB `fashion_store` created and schema pushed (`prisma7 db push`); `src/lib/prisma.ts` uses the `PrismaPg` driver adapter (Prisma 7 requires it)
 - Seeded users: wassim@marketplace.dz/11111111111 (ADMIN), aymen/222..., anes/333..., chakib/444..., oussama/555... (USER)
