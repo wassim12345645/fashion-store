@@ -19,7 +19,7 @@ export const SELLER_PROFILES: SellerProfile[] = [
   {
     id: 'wsm',
     name: 'WSM Shop',
-    email: 'seller@elbasni.dz',
+    email: 'wsmshop@elbasni.dz',
     codeEnv: 'SELLER_CODE',
     defaultCode: '24',
     categorySlug: 'hoodies',
@@ -27,7 +27,7 @@ export const SELLER_PROFILES: SellerProfile[] = [
   {
     id: 'chakib',
     name: 'Chakib Shop',
-    email: 'chakib@elbasni.dz',
+    email: 'chakibshop@elbasni.dz',
     codeEnv: 'SELLER_CHAKIB_CODE',
     defaultCode: '77',
     categorySlug: 'jackets',
@@ -35,7 +35,7 @@ export const SELLER_PROFILES: SellerProfile[] = [
   {
     id: 'aymen',
     name: 'Aymen Shop',
-    email: 'aymen@elbasni.dz',
+    email: 'aymenshop@elbasni.dz',
     codeEnv: 'SELLER_AYMEN_CODE',
     defaultCode: '55',
     categorySlug: 'shirts',

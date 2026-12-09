@@ -173,7 +173,7 @@ export default function SellerLoginPage() {
                   setEmail(event.target.value);
                   if (error) setError('');
                 }}
-                placeholder="seller@elbasni.dz"
+                placeholder="wsmshop@elbasni.dz"
                 disabled={isLoading}
                 dir="ltr"
                 className="w-full rounded-2xl border border-neutral-700 bg-neutral-950 px-4 py-3.5 text-white placeholder:text-neutral-600 transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 disabled:opacity-60"
