@@ -81,17 +81,21 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 px-4 py-12">
-      <div className="w-full max-w-md">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 px-4 py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(198,242,60,0.13)_0%,transparent_55%)]"
+      />
+      <div className="relative w-full max-w-md animate-fade-up">
         <div className="text-center mb-8">
-          <Link href="/intro" className="inline-flex items-center gap-2.5 text-2xl font-display font-bold text-primary-900">
+          <Link href="/intro" className="inline-flex items-center gap-2.5 text-2xl font-display font-bold text-white">
             <BrandMark className="h-10 w-10" />
             {isRTL ? 'البسني' : 'Elbasni'}
           </Link>
-          <h1 className={cn('mt-6 text-3xl font-display font-bold', isRTL && 'font-arabic')}>
+          <h1 className={cn('mt-6 text-3xl font-display font-bold text-white', isRTL && 'font-arabic')}>
             {dict.title}
           </h1>
-          <p className={cn('mt-2 text-neutral-600', isRTL && 'font-arabic')}>{dict.subtitle}</p>
+          <p className={cn('mt-2 text-neutral-400', isRTL && 'font-arabic')}>{dict.subtitle}</p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-xl p-8 card-base">

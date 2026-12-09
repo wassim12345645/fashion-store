@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { Loader2 } from 'lucide-react';
+import { Banknote, Loader2, MessageCircle, Sparkles, Truck } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { hasRoleCookie } from '@/lib/roleGate';
 import { BrandMark } from '@/components/brand/BrandMark';
@@ -76,6 +76,29 @@ export default function HomePage() {
         ? 'Nos sélections spéciales pour toutes vos occasions'
         : 'Our special selections for every occasion';
 
+  const features = [
+    {
+      icon: Truck,
+      title: language === 'ar' ? 'توصيل لـ 58 ولاية' : language === 'fr' ? 'Livraison 58 wilayas' : 'Delivery to 58 wilayas',
+      desc: language === 'ar' ? 'الدفع عند الاستلام في كل الولايات' : language === 'fr' ? 'Paiement à la livraison partout' : 'Cash on delivery everywhere',
+    },
+    {
+      icon: Banknote,
+      title: language === 'ar' ? 'توصيل مجاني' : language === 'fr' ? 'Livraison gratuite' : 'Free delivery',
+      desc: language === 'ar' ? 'للطلبات فوق 15,000 د.ج' : language === 'fr' ? 'Pour les commandes dès 15 000 DZD' : 'On orders over 15,000 DZD',
+    },
+    {
+      icon: MessageCircle,
+      title: language === 'ar' ? 'اطلب عبر واتساب' : language === 'fr' ? 'Commandez via WhatsApp' : 'Order via WhatsApp',
+      desc: language === 'ar' ? 'أكد طلبك مباشرة مع المتجر' : language === 'fr' ? 'Confirmez avec la boutique en direct' : 'Confirm directly with the shop',
+    },
+    {
+      icon: Sparkles,
+      title: language === 'ar' ? 'وصل حديثاً كل أسبوع' : language === 'fr' ? 'Nouveautés chaque semaine' : 'New drops weekly',
+      desc: language === 'ar' ? 'تشكيلات جديدة باستمرار' : language === 'fr' ? 'De nouvelles pièces en continu' : 'Fresh pieces all the time',
+    },
+  ];
+
   return (
     <div className="flex flex-col min-h-screen">
       {/* Sections in the order configured on /admin/builder */}
@@ -100,6 +123,26 @@ export default function HomePage() {
             )}
           </Fragment>
         ))}
+
+      {/* Trust strip */}
+      <section className="border-t border-neutral-100 bg-white">
+        <div className="container-custom grid grid-cols-2 gap-6 py-10 lg:grid-cols-4">
+          {features.map((f) => {
+            const Icon = f.icon;
+            return (
+              <div key={f.title} className="flex items-start gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-500/15 text-primary-700">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className={`text-sm font-bold text-neutral-900 ${language === 'ar' ? 'font-arabic' : ''}`}>{f.title}</h3>
+                  <p className={`mt-0.5 text-xs text-neutral-500 ${language === 'ar' ? 'font-arabic' : ''}`}>{f.desc}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
