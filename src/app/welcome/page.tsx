@@ -144,13 +144,13 @@ export default function WelcomePage() {
           <p className={cn('mt-3 text-sm text-neutral-400 sm:text-base', isRTL && 'font-arabic')}>{t.subtitle}</p>
         </div>
 
-        {/* Same cards, pyramid places: admin centered on top, seller + customer below */}
+        {/* Same cards, pyramid places: customer on top, admin + seller below */}
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2 sm:mx-auto sm:w-full sm:max-w-sm">
-            {renderRoleCard(cards[0], 0)}
+            {renderRoleCard(cards[2], 0)}
           </div>
-          {renderRoleCard(cards[1], 1)}
-          {renderRoleCard(cards[2], 2)}
+          {renderRoleCard(cards[0], 1)}
+          {renderRoleCard(cards[1], 2)}
         </div>
       </div>
     </main>
