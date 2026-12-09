@@ -28,6 +28,8 @@ export interface PlacedOrder {
     address: string;
   };
   status: OrderStatus;
+  /** Raw cancel token — client-only (email link + website cancel). The DB stores only its sha256 hash. */
+  cancelToken?: string;
 }
 
 interface OrdersState {

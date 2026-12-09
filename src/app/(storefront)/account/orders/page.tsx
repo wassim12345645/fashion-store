@@ -22,6 +22,10 @@ const TEXT: Record<
     shipTo: string;
     payment: string;
     backToShop: string;
+    cancelBtn: string;
+    cancelConfirm: string;
+    cancelYes: string;
+    cancelNo: string;
     statuses: Record<OrderStatus, string>;
     paymentLabels: { cod: string; whatsapp: string };
   }
@@ -39,6 +43,10 @@ const TEXT: Record<
     shipTo: 'التوصيل إلى',
     payment: 'طريقة الدفع',
     backToShop: 'العودة إلى المتجر',
+    cancelBtn: 'إلغاء الطلب',
+    cancelConfirm: 'هل أنت متأكد من إلغاء هذا الطلب؟',
+    cancelYes: 'نعم، إلغاء',
+    cancelNo: 'تراجع',
     statuses: {
       pending: 'قيد الانتظار',
       confirmed: 'مؤكّد',
@@ -61,6 +69,10 @@ const TEXT: Record<
     shipTo: 'Livraison à',
     payment: 'Mode de paiement',
     backToShop: 'Retour à la boutique',
+    cancelBtn: 'Annuler la commande',
+    cancelConfirm: 'Confirmer l’annulation de cette commande ?',
+    cancelYes: 'Oui, annuler',
+    cancelNo: 'Retour',
     statuses: {
       pending: 'En attente',
       confirmed: 'Confirmée',
@@ -83,6 +95,10 @@ const TEXT: Record<
     shipTo: 'Ship to',
     payment: 'Payment',
     backToShop: 'Back to the store',
+    cancelBtn: 'Cancel order',
+    cancelConfirm: 'Are you sure you want to cancel this order?',
+    cancelYes: 'Yes, cancel',
+    cancelNo: 'Keep order',
     statuses: {
       pending: 'Pending',
       confirmed: 'Confirmed',
@@ -120,7 +136,21 @@ function formatDate(iso: string, lang: 'ar' | 'fr' | 'en') {
 export default function AccountOrdersPage() {
   const { language } = useLanguageStore();
   const orders = useOrdersStore((s) => s.orders);
+  const updateOrderStatus = useOrdersStore((s) => s.updateOrderStatus);
   const [mounted, setMounted] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+
+  // Cancel from the website: update the local order now, and tell the DB
+  // (best-effort — the token comes from this browser's stored order).
+  const cancelOrder = (order: PlacedOrder) => {
+    updateOrderStatus(order.id, 'cancelled');
+    setConfirmingId(null);
+    fetch('/api/orders/cancel', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ orderId: order.id, token: order.cancelToken || '' }),
+    }).catch(() => {});
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -236,6 +266,41 @@ export default function AccountOrdersPage() {
                     </span>
                   </div>
                 </div>
+
+                {/* Cancel (pre-shipment orders only) */}
+                {(order.status === 'pending' || order.status === 'confirmed') && (
+                  <div className="border-t border-neutral-100 px-5 py-4">
+                    {confirmingId === order.id ? (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <p className={`text-sm font-medium text-neutral-700 ${isRTL ? 'font-arabic' : ''}`}>
+                          {t.cancelConfirm}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => cancelOrder(order)}
+                          className={`rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 ${isRTL ? 'font-arabic' : ''}`}
+                        >
+                          {t.cancelYes}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingId(null)}
+                          className={`rounded-lg border border-neutral-200 px-4 py-2 text-sm font-semibold text-neutral-600 transition-colors hover:bg-neutral-50 ${isRTL ? 'font-arabic' : ''}`}
+                        >
+                          {t.cancelNo}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingId(order.id)}
+                        className={`rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 ${isRTL ? 'font-arabic' : ''}`}
+                      >
+                        {t.cancelBtn}
+                      </button>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, ShoppingBag, Store } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
-import { useOrdersStore, OrderStatus } from '@/store/useOrdersStore';
+import { useOrdersStore, type OrderStatus, type PlacedOrder } from '@/store/useOrdersStore';
 import { cn } from '@/lib/utils';
 
 type Lang = 'ar' | 'fr' | 'en';
@@ -123,6 +123,17 @@ export default function AdminOrdersPage() {
   const { language } = useLanguageStore();
   const storeOrders = useOrdersStore((s) => s.orders);
   const updateOrderStatus = useOrdersStore((s) => s.updateOrderStatus);
+  const [dbOrders, setDbOrders] = useState<PlacedOrder[]>([]);
+
+  // Merge in DB orders (email-cancelled / other-device orders show here too)
+  useEffect(() => {
+    fetch('/api/orders')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.orders) setDbOrders(j.orders);
+      })
+      .catch(() => {});
+  }, []);
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | OrderStatus>('all');
@@ -136,24 +147,40 @@ export default function AdminOrdersPage() {
   const t = TEXT[currentLanguage];
   const isRTL = currentLanguage === 'ar';
 
-  // Orders placed on this browser come first, then the demo history.
+  // DB orders first (DB wins on duplicates), then browser-local, then demo.
   const rows: Row[] = useMemo(() => {
-    const live: Row[] = storeOrders.map((order) => ({
-      id: order.id,
-      customer: order.customer.fullName || '—',
-      wilaya: order.customer.wilaya || order.customer.commune || '—',
-      total: order.total,
-      status: order.status,
-      date: new Date(order.createdAt).toLocaleString('fr-FR', {
+    const fmtDate = (iso: string) =>
+      new Date(iso).toLocaleString('fr-FR', {
         day: '2-digit',
         month: '2-digit',
         hour: '2-digit',
         minute: '2-digit',
-      }),
+      });
+    const dbRows: Row[] = dbOrders.map((order) => ({
+      id: order.id,
+      customer: order.customer.fullName || '—',
+      wilaya: order.customer.commune
+        ? `${order.customer.commune} — ${order.customer.wilaya}`
+        : order.customer.wilaya || '—',
+      total: order.total,
+      status: order.status,
+      date: fmtDate(order.createdAt),
       live: true,
     }));
-    return [...live, ...DEMO_ORDERS];
-  }, [storeOrders]);
+    const dbIds = new Set(dbOrders.map((o) => o.id));
+    const localRows: Row[] = storeOrders
+      .filter((order) => !dbIds.has(order.id))
+      .map((order) => ({
+        id: order.id,
+        customer: order.customer.fullName || '—',
+        wilaya: order.customer.wilaya || order.customer.commune || '—',
+        total: order.total,
+        status: order.status,
+        date: fmtDate(order.createdAt),
+        live: true,
+      }));
+    return [...dbRows, ...localRows, ...DEMO_ORDERS];
+  }, [storeOrders, dbOrders]);
 
   // Live orders take their status from the store (persisted); demo rows
   // keep a local override so the demo history stays untouched.
@@ -192,6 +219,12 @@ export default function AdminOrdersPage() {
   const setStatus = (id: string, status: OrderStatus, live?: boolean) => {
     if (live) {
       updateOrderStatus(id, status);
+      setDbOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
+      fetch('/api/orders/status', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id, status }),
+      }).catch(() => {});
     } else {
       setOverrides((prev) => ({ ...prev, [id]: status }));
     }

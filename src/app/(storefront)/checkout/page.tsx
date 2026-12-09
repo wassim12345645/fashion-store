@@ -109,8 +109,19 @@ export default function CheckoutPage() {
           address: data.address,
         },
         status: 'pending',
+        // Client-only cancel token: raw value goes to the confirmation
+        // email link + website cancel; the DB keeps only its sha256 hash.
+        cancelToken: crypto.randomUUID(),
       };
       addOrder(placedOrder);
+
+      // Mirror the order into the database (best-effort): powers the email
+      // cancel link and the admin/seller panels across devices.
+      fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ order: placedOrder, wilayaCode: data.wilaya }),
+      }).catch((err) => console.warn('DB order mirror failed:', err));
 
       // Send the branded confirmation email to the customer (Gmail).
       // Best-effort: a mail failure must never fail the order itself.

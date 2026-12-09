@@ -63,6 +63,10 @@ const L = {
   },
   note: 'الدفع عند الاستلام — تدفع نقداً لمندوب التوصيل عند وصول طلبك. إذا اخترت الواتساب، تصلنا رسالتك مباشرة.',
   noteFr: "Paiement en espèces à la livraison. Si vous avez choisi WhatsApp, votre message nous arrive directement.",
+  cancelTitle: 'إلغاء الطلب / Annuler la commande',
+  cancelBody: 'غيّرت رأيك؟ يمكنك إلغاء هذا الطلب قبل شحنه من الزر التالي:',
+  cancelBodyFr: 'Vous avez changé d’avis ? Vous pouvez annuler cette commande avant son expédition via le bouton ci-dessous :',
+  cancelBtn: 'إلغاء الطلب / Annuler la commande',
   footer: `البسني — ستايل جزائري عصري | Elbasni — streetwear algérien · واتساب / WhatsApp: ${STORE_WHATSAPP_DISPLAY}`,
 };
 
@@ -95,6 +99,10 @@ export async function sendOrderConfirmationEmail(order: PlacedOrder) {
   const money = (amount: number) => formatPrice(amount, 'ar');
   const date = formatDate(order.createdAt);
   const user = process.env.GMAIL_USER as string;
+  const appBase = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const cancelUrl = order.cancelToken
+    ? `${appBase}/api/orders/cancel-link?orderId=${encodeURIComponent(order.id)}&token=${encodeURIComponent(order.cancelToken)}`
+    : null;
 
   const itemRows = order.items
     .map(
@@ -154,6 +162,13 @@ export async function sendOrderConfirmationEmail(order: PlacedOrder) {
           ${escapeHtml(L.paymentTitle)}: <strong style="color:#171717;">${escapeHtml(L.payment[order.paymentMethod])}</strong>
         </div>
 
+        ${cancelUrl ? `
+        <div style="border:1px solid #fecaca;background:#fef2f2;border-radius:12px;padding:14px 16px;margin-bottom:12px;text-align:center;">
+          <p style="margin:0 0 4px;font-size:13px;font-weight:700;color:#991b1b;">${escapeHtml(L.cancelTitle)}</p>
+          <p style="margin:0 0 4px;font-size:12px;color:#7f1d1d;line-height:1.7;">${escapeHtml(L.cancelBody)}</p>
+          <p style="margin:0 0 12px;font-size:12px;color:#7f1d1d;line-height:1.7;">${escapeHtml(L.cancelBodyFr)}</p>
+          <a href="${escapeHtml(cancelUrl)}" style="display:inline-block;border:1px solid #f87171;color:#b91c1c;font-weight:700;font-size:13px;text-decoration:none;padding:10px 28px;border-radius:10px;background:#ffffff;">${escapeHtml(L.cancelBtn)}</a>
+        </div>` : ''}
         <p style="margin:0 0 8px;background:#f7fee7;border:1px solid #d9f99d;border-radius:12px;padding:12px 16px;font-size:12px;color:#3f6212;line-height:1.7;">${escapeHtml(L.note)}</p>
         <p style="margin:0;background:#f7fee7;border:1px solid #d9f99d;border-radius:12px;padding:12px 16px;font-size:12px;color:#3f6212;line-height:1.7;">${escapeHtml(L.noteFr)}</p>
       </div>
@@ -183,6 +198,7 @@ export async function sendOrderConfirmationEmail(order: PlacedOrder) {
     `${L.paymentTitle}: ${L.payment[order.paymentMethod]}`,
     L.note,
     L.noteFr,
+    ...(cancelUrl ? ['', L.cancelTitle, L.cancelBody, L.cancelBodyFr, cancelUrl] : []),
     '',
     L.footer,
   ];

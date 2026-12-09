@@ -185,6 +185,9 @@ type Order = {
   paymentStatus: string
   shippingAddress: any
   billingAddress: any
+  itemsJson: any
+  customerEmail: string | null
+  cancelTokenHash: string | null
   notes: string | null
   createdAt: Date
   updatedAt: Date

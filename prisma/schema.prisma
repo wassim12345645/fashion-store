@@ -319,6 +319,11 @@ model Order {
   codConfirmed    Boolean      @default(false)
   whatsappOrderId String?
   notes           String?      @db.Text
+
+  // Storefront checkout snapshot (localStorage-first orders mirrored here)
+  itemsJson       Json?
+  customerEmail   String?
+  cancelTokenHash String?
   
   // Timestamps
   confirmedAt     DateTime?
