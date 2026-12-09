@@ -10,6 +10,7 @@ import productService from '@/services/productService';
 import type { Product } from '@/types/product';
 import { ProductGrid } from '@/components/storefront/ProductGrid';
 import { findCollection, collectionName, collectionDescription } from '@/data/collections';
+import { useCategoriesStore } from '@/store/useCategoriesStore';
 
 interface CollectionPageProps {
   params: { collection: string };
@@ -40,7 +41,10 @@ export default function CollectionPage({ params }: CollectionPageProps) {
   const dictionary = getDictionary(currentLanguage);
   const isRTL = currentLanguage === 'ar';
 
-  const collection = findCollection(params.collection);
+  const storedCollection = useCategoriesStore((s) =>
+    s.collections.find((c) => c.slug === params.collection)
+  );
+  const collection = storedCollection ?? findCollection(params.collection);
   const sortBy = searchParams.get('sort') || 'newest';
 
   useEffect(() => {

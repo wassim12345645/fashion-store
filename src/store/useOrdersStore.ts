@@ -33,6 +33,7 @@ export interface PlacedOrder {
 interface OrdersState {
   orders: PlacedOrder[];
   addOrder: (order: PlacedOrder) => void;
+  updateOrderStatus: (id: string, status: OrderStatus) => void;
 }
 
 /**
@@ -44,6 +45,10 @@ export const useOrdersStore = create<OrdersState>()(
     (set) => ({
       orders: [],
       addOrder: (order) => set((state) => ({ orders: [order, ...state.orders] })),
+      updateOrderStatus: (id, status) =>
+        set((state) => ({
+          orders: state.orders.map((order) => (order.id === id ? { ...order, status } : order)),
+        })),
     }),
     { name: 'elbasni-orders' }
   )

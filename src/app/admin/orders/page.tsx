@@ -122,6 +122,7 @@ function dzd(amount: number) {
 export default function AdminOrdersPage() {
   const { language } = useLanguageStore();
   const storeOrders = useOrdersStore((s) => s.orders);
+  const updateOrderStatus = useOrdersStore((s) => s.updateOrderStatus);
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | OrderStatus>('all');
@@ -154,7 +155,12 @@ export default function AdminOrdersPage() {
     return [...live, ...DEMO_ORDERS];
   }, [storeOrders]);
 
-  const withStatus = (row: Row): Row => ({ ...row, status: overrides[row.id] ?? row.status });
+  // Live orders take their status from the store (persisted); demo rows
+  // keep a local override so the demo history stays untouched.
+  const withStatus = (row: Row): Row => ({
+    ...row,
+    status: row.live ? row.status : (overrides[row.id] ?? row.status),
+  });
 
   const visible = rows
     .map(withStatus)
@@ -171,7 +177,7 @@ export default function AdminOrdersPage() {
 
   const counts = rows.reduce(
     (acc, row) => {
-      const status = overrides[row.id] ?? row.status;
+      const status = row.live ? row.status : (overrides[row.id] ?? row.status);
       acc[status] = (acc[status] ?? 0) + 1;
       return acc;
     },
@@ -183,7 +189,13 @@ export default function AdminOrdersPage() {
     ...STATUS_OPTIONS.map((status) => ({ key: status, label: t.counts[status], count: counts[status] ?? 0 })),
   ];
 
-  const setStatus = (id: string, status: OrderStatus) => setOverrides((prev) => ({ ...prev, [id]: status }));
+  const setStatus = (id: string, status: OrderStatus, live?: boolean) => {
+    if (live) {
+      updateOrderStatus(id, status);
+    } else {
+      setOverrides((prev) => ({ ...prev, [id]: status }));
+    }
+  };
 
   return (
     <div className="space-y-6" dir={isRTL ? 'rtl' : 'ltr'}>
@@ -294,7 +306,7 @@ export default function AdminOrdersPage() {
                   <td className="px-5 py-3.5">
                     <select
                       value={row.status}
-                      onChange={(e) => setStatus(row.id, e.target.value as OrderStatus)}
+                      onChange={(e) => setStatus(row.id, e.target.value as OrderStatus, row.live)}
                       aria-label={`${row.id} — ${t.status}`}
                       className={cn(
                         'cursor-pointer rounded-full border-0 px-2.5 py-1 text-xs font-semibold outline-none ring-1 ring-transparent transition-all focus:ring-primary-400',

@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useLanguageStore } from '@/store/useLanguageStore';
-import { COLLECTIONS, collectionName, collectionDescription, type CollectionMeta } from '@/data/collections';
+import { collectionName, collectionDescription, type CollectionMeta } from '@/data/collections';
+import { useCategoriesStore } from '@/store/useCategoriesStore';
 import productService from '@/services/productService';
 
 interface CountEntry {
@@ -16,15 +17,16 @@ export default function CollectionsPage() {
   const { language } = useLanguageStore();
   const [mounted, setMounted] = useState(false);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const collections = useCategoriesStore((s) => s.collections);
 
   useEffect(() => {
     setMounted(true);
-    const entries: CountEntry[] = COLLECTIONS.map((collection) => ({
+    const entries: CountEntry[] = collections.map((collection) => ({
       slug: collection.slug,
       count: productService.countByCollection(collection.slug),
     }));
     setCounts(Object.fromEntries(entries.map((entry) => [entry.slug, entry.count])));
-  }, []);
+  }, [collections]);
 
   const currentLanguage = mounted ? language : 'ar';
   const isRTL = currentLanguage === 'ar';
@@ -32,8 +34,8 @@ export default function CollectionsPage() {
   const label = (ar: string, fr: string, en: string) =>
     isRTL ? ar : currentLanguage === 'fr' ? fr : en;
 
-  const categories = COLLECTIONS.filter((collection) => collection.kind === 'category');
-  const edits = COLLECTIONS.filter((collection) => collection.kind === 'edit');
+  const categories = collections.filter((collection) => collection.kind === 'category');
+  const edits = collections.filter((collection) => collection.kind === 'edit');
 
   const renderCard = (collection: CollectionMeta, index: number) => {
     const count = counts[collection.slug];

@@ -3,21 +3,19 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowUpRight,
   Banknote,
   Lightbulb,
   PackageCheck,
   Plus,
   ShoppingBasket,
   Store,
-  TrendingUp,
   Truck,
 } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
+import { useOrdersStore, type OrderStatus } from '@/store/useOrdersStore';
 import { cn } from '@/lib/utils';
 
 type Lang = 'ar' | 'fr' | 'en';
-type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered';
 
 const TEXT: Record<
   Lang,
@@ -34,13 +32,15 @@ const TEXT: Record<
     recentOrders: string;
     topWilayas: string;
     tipTitle: string;
-    tipBody: string;
+    tipBody: (cancelled: number) => string;
     customer: string;
     wilaya: string;
     total: string;
     status: string;
     date: string;
     ordersUnit: string;
+    emptyOrders: string;
+    emptyWilayas: string;
     days: string[];
     statuses: Record<OrderStatus, string>;
   }
@@ -53,20 +53,25 @@ const TEXT: Record<
     revenue: 'المداخيل الإجمالية',
     orders: 'الطلبات',
     avgCart: 'متوسط السلة',
-    codRate: 'نسبة توصيل الدفع عند الاستلام',
+    codRate: 'نسبة الدفع عند الاستلام',
     salesWeek: 'المبيعات — آخر 7 أيام',
     recentOrders: 'آخر الطلبات',
     topWilayas: 'أفضل الولايات',
-    tipTitle: 'نصيحة لوجستية',
-    tipBody: 'ياليدين و ZR Express يغطيان هذه الولايات الخمس بنسبة 100% مع نسبة إرجاع أقل من 6%.',
+    tipTitle: 'ملاحظة',
+    tipBody: (cancelled) =>
+      cancelled > 0
+        ? `${cancelled} طلب ملغي مستبعد تلقائياً من المداخيل والإحصائيات.`
+        : 'الطلبات الملغية تُستبعد تلقائياً من المداخيل والإحصائيات.',
     customer: 'الزبون',
     wilaya: 'الولاية',
     total: 'المجموع',
     status: 'الحالة',
     date: 'التاريخ',
     ordersUnit: 'طلب',
+    emptyOrders: 'لا توجد طلبات بعد — ستظهر هنا الطلبات الحقيقية فور شراء الزبائن من المتجر.',
+    emptyWilayas: 'لا توجد بيانات بعد.',
     days: ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'],
-    statuses: { pending: 'في الانتظار', confirmed: 'مؤكد', shipped: 'تم الشحن', delivered: 'تم التوصيل' },
+    statuses: { pending: 'في الانتظار', confirmed: 'مؤكد', shipped: 'تم الشحن', delivered: 'تم التوصيل', cancelled: 'ملغي' },
   },
   fr: {
     title: 'Tableau de bord',
@@ -76,20 +81,25 @@ const TEXT: Record<
     revenue: 'Revenu total',
     orders: 'Commandes',
     avgCart: 'Panier moyen',
-    codRate: 'Taux de livraison COD',
+    codRate: 'Part du paiement à la livraison',
     salesWeek: 'Ventes — 7 derniers jours',
     recentOrders: 'Dernières commandes',
     topWilayas: 'Top wilayas',
-    tipTitle: 'Astuce logistique',
-    tipBody: 'Yalidine et ZR Express couvrent 100% de ces 5 wilayas avec un taux de retour inférieur à 6%.',
+    tipTitle: 'Remarque',
+    tipBody: (cancelled) =>
+      cancelled > 0
+        ? `${cancelled} commande(s) annulée(s) exclue(s) automatiquement du revenu et des statistiques.`
+        : 'Les commandes annulées sont automatiquement exclues du revenu et des statistiques.',
     customer: 'Client',
     wilaya: 'Wilaya',
     total: 'Total',
     status: 'Statut',
     date: 'Date',
     ordersUnit: 'cmd',
+    emptyOrders: 'Aucune commande pour le moment — les vraies commandes apparaîtront ici dès les premiers achats.',
+    emptyWilayas: 'Aucune donnée pour le moment.',
     days: ['Sam.', 'Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.'],
-    statuses: { pending: 'En attente', confirmed: 'Confirmé', shipped: 'Expédié', delivered: 'Livré' },
+    statuses: { pending: 'En attente', confirmed: 'Confirmé', shipped: 'Expédié', delivered: 'Livré', cancelled: 'Annulé' },
   },
   en: {
     title: 'Dashboard',
@@ -99,67 +109,53 @@ const TEXT: Record<
     revenue: 'Total revenue',
     orders: 'Orders',
     avgCart: 'Average cart',
-    codRate: 'COD delivery rate',
+    codRate: 'Cash-on-delivery share',
     salesWeek: 'Sales — last 7 days',
     recentOrders: 'Recent orders',
     topWilayas: 'Top wilayas',
-    tipTitle: 'Shipping tip',
-    tipBody: 'Yalidine and ZR Express cover these top 5 wilayas at 100% with a return rate under 6%.',
+    tipTitle: 'Note',
+    tipBody: (cancelled) =>
+      cancelled > 0
+        ? `${cancelled} cancelled order(s) automatically excluded from revenue and statistics.`
+        : 'Cancelled orders are automatically excluded from revenue and statistics.',
     customer: 'Customer',
     wilaya: 'Wilaya',
     total: 'Total',
     status: 'Status',
     date: 'Date',
     ordersUnit: 'orders',
+    emptyOrders: 'No orders yet — real orders will appear here as soon as customers buy from the store.',
+    emptyWilayas: 'No data yet.',
     days: ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-    statuses: { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered' },
+    statuses: { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' },
   },
 };
-
-const RECENT_ORDERS: Array<{
-  id: string;
-  customer: string;
-  wilaya: string;
-  total: string;
-  status: OrderStatus;
-  date: string;
-}> = [
-  { id: 'ELB-8831', customer: 'Amina Mansouri', wilaya: '16 - Alger', total: '18,500 DZD', status: 'pending', date: '14:20' },
-  { id: 'ELB-8830', customer: 'Karim Belkacem', wilaya: '31 - Oran', total: '12,000 DZD', status: 'confirmed', date: '11:45' },
-  { id: 'ELB-8829', customer: 'Fatima Zohra', wilaya: '25 - Constantine', total: '24,500 DZD', status: 'shipped', date: '18:30' },
-  { id: 'ELB-8828', customer: 'Meriem Saidi', wilaya: '19 - Sétif', total: '7,800 DZD', status: 'delivered', date: '15:10' },
-  { id: 'ELB-8827', customer: 'Yacine Brahimi', wilaya: '06 - Béjaïa', total: '15,200 DZD', status: 'delivered', date: '09:05' },
-];
-
-const WILAYA_PERFORMANCE = [
-  { wilaya: '16 - Alger (الجزائر)', orders: 54, share: '36.5%' },
-  { wilaya: '31 - Oran (وهران)', orders: 28, share: '18.9%' },
-  { wilaya: '25 - Constantine (قسنطينة)', orders: 22, share: '14.8%' },
-  { wilaya: '19 - Sétif (سطيف)', orders: 18, share: '12.1%' },
-  { wilaya: '09 - Blida (البليدة)', orders: 14, share: '9.4%' },
-];
-
-/** Daily sales volumes (bars are relative heights). */
-const WEEKLY_SALES = [42, 58, 47, 71, 64, 89, 76];
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
   pending: 'bg-amber-100 text-amber-800',
   confirmed: 'bg-primary-100 text-primary-800',
   shipped: 'bg-sky-100 text-sky-800',
   delivered: 'bg-emerald-100 text-emerald-800',
+  cancelled: 'bg-red-100 text-red-800',
 };
 
 function initials(name: string) {
   return name
     .split(' ')
+    .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0])
     .join('')
     .toUpperCase();
 }
 
+function money(amount: number) {
+  return `${amount.toLocaleString('fr-DZ')} DZD`;
+}
+
 export default function AdminDashboardPage() {
   const { language } = useLanguageStore();
+  const orders = useOrdersStore((s) => s.orders);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -171,14 +167,58 @@ export default function AdminDashboardPage() {
   const t = TEXT[currentLanguage];
   const isRTL = currentLanguage === 'ar';
 
+  // Real figures from orders placed on the store (this browser's store).
+  // Cancelled orders are excluded from every counter.
+  const active = orders.filter((o) => o.status !== 'cancelled');
+  const cancelledCount = orders.length - active.length;
+  const revenue = active.reduce((sum, o) => sum + o.total, 0);
+  const ordersCount = active.length;
+  const avgCart = ordersCount > 0 ? Math.round(revenue / ordersCount) : 0;
+  const codCount = active.filter((o) => o.paymentMethod === 'cod').length;
+  const codPct = ordersCount > 0 ? Math.round((codCount / ordersCount) * 100) : 0;
+
   const stats = [
-    { title: t.revenue, value: '1,420,000 DZD', change: '+18.4%', icon: Banknote },
-    { title: t.orders, value: '148', change: '+12.5%', icon: PackageCheck },
-    { title: t.avgCart, value: '9,594 DZD', change: '+4.2%', icon: ShoppingBasket },
-    { title: t.codRate, value: '91.8%', change: '+3.1%', icon: Truck },
+    { title: t.revenue, value: money(revenue), icon: Banknote },
+    { title: t.orders, value: String(ordersCount), icon: PackageCheck },
+    { title: t.avgCart, value: money(avgCart), icon: ShoppingBasket },
+    { title: t.codRate, value: `${codPct}%`, icon: Truck },
   ];
 
-  const maxSales = Math.max(...WEEKLY_SALES);
+  // Last 7 days, one bucket per calendar day (orders only, cancelled excluded)
+  const today = new Date();
+  const last7 = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() - (6 - i));
+    return d;
+  });
+  const weekValues = last7.map(
+    (d) =>
+      active.filter((o) => {
+        const od = new Date(o.createdAt);
+        return od.getFullYear() === d.getFullYear() && od.getMonth() === d.getMonth() && od.getDate() === d.getDate();
+      }).length
+  );
+  // t.days starts on Saturday; JS getDay() starts on Sunday → shift by one.
+  const weekLabels = last7.map((d) => t.days[(d.getDay() + 1) % 7]);
+  const weekTotal = weekValues.reduce((a, b) => a + b, 0);
+  const maxSales = Math.max(...weekValues, 1);
+
+  // Top wilayas from active orders
+  const wilayaCounts = new Map<string, number>();
+  for (const o of active) {
+    const key = o.customer.wilaya || o.customer.commune || '—';
+    wilayaCounts.set(key, (wilayaCounts.get(key) ?? 0) + 1);
+  }
+  const topWilayas = [...wilayaCounts.entries()]
+    .map(([wilaya, count]) => ({
+      wilaya,
+      orders: count,
+      share: ordersCount > 0 ? (count / ordersCount) * 100 : 0,
+    }))
+    .sort((a, b) => b.orders - a.orders)
+    .slice(0, 5);
+
+  const recentOrders = orders.slice(0, 5);
 
   return (
     <div className="space-y-8" dir={isRTL ? 'rtl' : 'ltr'}>
@@ -222,10 +262,6 @@ export default function AdminDashboardPage() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-500/15 text-primary-700 transition-colors group-hover:bg-primary-500 group-hover:text-neutral-950">
                   <Icon className="h-5 w-5" />
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-600">
-                  <TrendingUp className="h-3 w-3" />
-                  {stat.change}
-                </span>
               </div>
               <div className="mt-4">
                 <h3 className={cn('text-xs font-medium uppercase tracking-wider text-neutral-500', isRTL && 'font-arabic')}>
@@ -238,7 +274,7 @@ export default function AdminDashboardPage() {
         })}
       </div>
 
-      {/* Weekly sales chart */}
+      {/* Weekly sales chart (real orders, last 7 days) */}
       <section
         className="animate-fade-up rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-sm"
         style={{ animationDelay: '320ms' }}
@@ -247,13 +283,12 @@ export default function AdminDashboardPage() {
           <h2 className={cn('font-display text-lg font-semibold text-neutral-900', isRTL && 'font-arabic')}>
             {t.salesWeek}
           </h2>
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-600">
-            <ArrowUpRight className="h-3.5 w-3.5" />
-            +18.4%
+          <span className={cn('inline-flex rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600', isRTL && 'font-arabic')}>
+            {weekTotal} {t.ordersUnit}
           </span>
         </div>
         <div className="flex h-40 items-end gap-3 sm:gap-5" dir="ltr">
-          {WEEKLY_SALES.map((value, i) => (
+          {weekValues.map((value, i) => (
             <div key={i} className="group flex flex-1 flex-col items-center gap-2">
               <span className="text-xs font-semibold text-neutral-400 opacity-0 transition-opacity group-hover:opacity-100">
                 {value}
@@ -261,14 +296,14 @@ export default function AdminDashboardPage() {
               <div
                 className={cn(
                   'animate-bar-grow w-full max-w-14 rounded-t-xl transition-all duration-300 group-hover:brightness-110',
-                  i === WEEKLY_SALES.length - 1
+                  i === weekValues.length - 1
                     ? 'bg-neutral-900'
                     : 'bg-gradient-to-t from-primary-600 to-primary-400'
                 )}
-                style={{ height: `${Math.round((value / maxSales) * 100)}%` }}
-                title={`${t.days[i]}: ${value}`}
+                style={{ height: value === 0 ? '3%' : `${Math.round((value / maxSales) * 100)}%` }}
+                title={`${weekLabels[i]}: ${value}`}
               />
-              <span className={cn('text-[11px] font-medium text-neutral-500', isRTL && 'font-arabic')}>{t.days[i]}</span>
+              <span className={cn('text-[11px] font-medium text-neutral-500', isRTL && 'font-arabic')}>{weekLabels[i]}</span>
             </div>
           ))}
         </div>
@@ -298,33 +333,58 @@ export default function AdminDashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {RECENT_ORDERS.map((order) => (
-                  <tr key={order.id} className="border-b border-neutral-50 transition-colors last:border-0 hover:bg-neutral-50">
-                    <td className="px-6 py-3.5 font-mono text-xs font-medium text-neutral-500">{order.id}</td>
-                    <td className="px-6 py-3.5">
-                      <span className="flex items-center gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-[11px] font-bold text-primary-800">
-                          {initials(order.customer)}
-                        </span>
-                        <span className="font-medium text-neutral-900">{order.customer}</span>
-                      </span>
+                {recentOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className={cn('px-6 py-10 text-center text-neutral-500', isRTL && 'font-arabic')}>
+                      {t.emptyOrders}
                     </td>
-                    <td className="hidden px-6 py-3.5 text-neutral-600 md:table-cell">{order.wilaya}</td>
-                    <td className="px-6 py-3.5 text-end font-semibold text-neutral-900">{order.total}</td>
-                    <td className="px-6 py-3.5 text-end">
-                      <span
+                  </tr>
+                ) : (
+                  recentOrders.map((order) => {
+                    const cancelled = order.status === 'cancelled';
+                    return (
+                      <tr
+                        key={order.id}
                         className={cn(
-                          'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold',
-                          STATUS_STYLES[order.status],
-                          isRTL && 'font-arabic'
+                          'border-b border-neutral-50 transition-colors last:border-0 hover:bg-neutral-50',
+                          cancelled && 'opacity-60'
                         )}
                       >
-                        {t.statuses[order.status]}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5 text-end text-neutral-500">{order.date}</td>
-                  </tr>
-                ))}
+                        <td className="px-6 py-3.5 font-mono text-xs font-medium text-neutral-500">{order.id}</td>
+                        <td className="px-6 py-3.5">
+                          <span className="flex items-center gap-3">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-[11px] font-bold text-primary-800">
+                              {initials(order.customer.fullName) || '—'}
+                            </span>
+                            <span className="font-medium text-neutral-900">{order.customer.fullName}</span>
+                          </span>
+                        </td>
+                        <td className="hidden px-6 py-3.5 text-neutral-600 md:table-cell">
+                          {order.customer.commune}
+                          {order.customer.wilaya ? ` — ${order.customer.wilaya}` : ''}
+                        </td>
+                        <td className="px-6 py-3.5 text-end font-semibold text-neutral-900">{money(order.total)}</td>
+                        <td className="px-6 py-3.5 text-end">
+                          <span
+                            className={cn(
+                              'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold',
+                              STATUS_STYLES[order.status],
+                              isRTL && 'font-arabic'
+                            )}
+                          >
+                            {t.statuses[order.status]}
+                          </span>
+                        </td>
+                        <td className="px-6 py-3.5 text-end text-neutral-500">
+                          {new Date(order.createdAt).toLocaleTimeString('fr-FR', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -338,29 +398,33 @@ export default function AdminDashboardPage() {
           <h2 className={cn('mb-6 font-display text-lg font-semibold text-neutral-900', isRTL && 'font-arabic')}>
             {t.topWilayas}
           </h2>
-          <div className="space-y-5">
-            {WILAYA_PERFORMANCE.map((item) => (
-              <div key={item.wilaya}>
-                <div className="mb-1.5 flex items-center justify-between text-sm">
-                  <span className="font-medium text-neutral-700">{item.wilaya}</span>
-                  <span className="text-neutral-500">
-                    {item.orders} {t.ordersUnit} ({item.share})
-                  </span>
+          {topWilayas.length === 0 ? (
+            <p className={cn('text-sm text-neutral-500', isRTL && 'font-arabic')}>{t.emptyWilayas}</p>
+          ) : (
+            <div className="space-y-5">
+              {topWilayas.map((item) => (
+                <div key={item.wilaya}>
+                  <div className="mb-1.5 flex items-center justify-between text-sm">
+                    <span className="font-medium text-neutral-700">{item.wilaya}</span>
+                    <span className="text-neutral-500">
+                      {item.orders} {t.ordersUnit} ({item.share.toFixed(1)}%)
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100">
+                    <div
+                      className="animate-bar-grow h-full rounded-full bg-gradient-to-l from-primary-600 to-primary-400 rtl:bg-gradient-to-r"
+                      style={{ width: `${item.share}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100">
-                  <div
-                    className="animate-bar-grow h-full rounded-full bg-gradient-to-l from-primary-600 to-primary-400 rtl:bg-gradient-to-r"
-                    style={{ width: item.share }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           <div className="mt-8 flex gap-3 rounded-xl border border-primary-200 bg-primary-50/60 p-4 text-xs leading-relaxed text-neutral-600">
             <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary-700" />
             <p className={cn(isRTL && 'font-arabic')}>
-              <strong className="text-neutral-800">{t.tipTitle}:</strong> {t.tipBody}
+              <strong className="text-neutral-800">{t.tipTitle}:</strong> {t.tipBody(cancelledCount)}
             </p>
           </div>
         </section>

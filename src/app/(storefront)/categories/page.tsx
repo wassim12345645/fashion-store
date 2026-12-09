@@ -6,25 +6,27 @@ import { motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { getDictionary } from '@/dictionaries';
-import { COLLECTIONS, collectionName, collectionDescription } from '@/data/collections';
+import { collectionName, collectionDescription } from '@/data/collections';
+import { useCategoriesStore } from '@/store/useCategoriesStore';
 import productService from '@/services/productService';
 
 export default function CategoriesPage() {
   const { language } = useLanguageStore();
   const [mounted, setMounted] = useState(false);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const collections = useCategoriesStore((s) => s.collections);
 
   useEffect(() => {
     setMounted(true);
     setCounts(
       Object.fromEntries(
-        COLLECTIONS.map((collection) => [
+        collections.map((collection) => [
           collection.slug,
           productService.countByCollection(collection.slug),
         ])
       )
     );
-  }, []);
+  }, [collections]);
 
   const currentLanguage = mounted ? language : 'ar';
   const dictionary = getDictionary(currentLanguage);
@@ -33,8 +35,8 @@ export default function CategoriesPage() {
   const label = (ar: string, fr: string, en: string) =>
     isRTL ? ar : currentLanguage === 'fr' ? fr : en;
 
-  const categories = COLLECTIONS.filter((collection) => collection.kind === 'category');
-  const edits = COLLECTIONS.filter((collection) => collection.kind === 'edit');
+  const categories = collections.filter((collection) => collection.kind === 'category');
+  const edits = collections.filter((collection) => collection.kind === 'edit');
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white" dir={isRTL ? 'rtl' : 'ltr'}>

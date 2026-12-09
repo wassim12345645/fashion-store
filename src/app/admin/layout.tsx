@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
 import {
+  FolderTree,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -23,9 +24,9 @@ interface AdminLayoutProps {
 }
 
 const NAV_LABELS = {
-  ar: { dashboard: 'لوحة التحكم', orders: 'الطلبات', products: 'المنتجات', builder: 'منشئ الصفحات', shipping: 'الولايات والشحن' },
-  fr: { dashboard: 'Tableau de bord', orders: 'Commandes', products: 'Produits', builder: 'Constructeur visuel', shipping: 'Wilayas & livraison' },
-  en: { dashboard: 'Dashboard', orders: 'Orders', products: 'Products', builder: 'Visual builder', shipping: 'Wilayas & shipping' },
+  ar: { dashboard: 'لوحة التحكم', orders: 'الطلبات', products: 'المنتجات', categories: 'التصنيفات', builder: 'منشئ الصفحات', shipping: 'الولايات والشحن' },
+  fr: { dashboard: 'Tableau de bord', orders: 'Commandes', products: 'Produits', categories: 'Catégories', builder: 'Constructeur visuel', shipping: 'Wilayas & livraison' },
+  en: { dashboard: 'Dashboard', orders: 'Orders', products: 'Products', categories: 'Categories', builder: 'Visual builder', shipping: 'Wilayas & shipping' },
 } as const;
 
 const UI_LABELS = {
@@ -85,6 +86,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     { label: nav.dashboard, href: '/admin', icon: LayoutDashboard },
     { label: nav.orders, href: '/admin/orders', icon: ShoppingBag },
     { label: nav.products, href: '/admin/products', icon: Package },
+    { label: nav.categories, href: '/admin/categories', icon: FolderTree },
     { label: nav.builder, href: '/admin/builder', icon: Palette },
     { label: nav.shipping, href: '/admin/shipping', icon: Truck },
   ];
