@@ -55,7 +55,7 @@ const TEXT = {
 // Real product photos peeking on the landing screen (uploaded by the owner).
 const STRIP_PHOTOS: { src: string; label: { ar: string; fr: string; en: string } }[] = [
   { src: '/images/photos/intro-3.jpg', label: { ar: 'جاكيتات', fr: 'Vestes', en: 'Jackets' } },
-  { src: '/images/photos/intro-2.png', label: { ar: 'ستريت وير', fr: 'Streetwear', en: 'Streetwear' } },
+  { src: '/images/photos/intro-2.png', label: { ar: 'أولد موني', fr: 'Old Money', en: 'Old Money' } },
   { src: '/images/photos/intro-1.jpg', label: { ar: 'ستريت وير', fr: 'Streetwear', en: 'Streetwear' } },
 ];
 
