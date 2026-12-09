@@ -118,10 +118,19 @@ function SignInForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // If already signed in (e.g. just came back from Google), go to the shop.
+  // If already signed in, send each role to its own home instead of
+  // bouncing everyone to the shop (Google return lands here too).
   useEffect(() => {
     getSession().then((session) => {
-      if (session?.user) {
+      const signedInRole = (session?.user as { role?: string } | undefined)?.role
+      if (!session?.user) return
+      if (signedInRole === 'ADMIN') {
+        setRoleCookie('admin')
+        router.replace('/admin')
+      } else if (signedInRole === 'SELLER') {
+        setRoleCookie('seller')
+        router.replace('/seller')
+      } else {
         setRoleCookie('customer')
         router.replace(callbackUrl)
       }

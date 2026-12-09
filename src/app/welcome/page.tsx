@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useSession } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import { ArrowRight, Eye, ShieldCheck, Store, User } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { setRoleCookie, type ShopRole } from '@/lib/roleGate';
@@ -73,16 +73,24 @@ export default function WelcomePage() {
   const isRTL = currentLanguage === 'ar';
   const role = session?.user?.role;
 
-  const enterAs = (next: ShopRole) => {
+  const enterAs = async (next: ShopRole) => {
     setRoleCookie(next);
     if (next === 'admin') {
       router.push(role === 'ADMIN' ? '/admin' : '/admin/login');
     } else if (next === 'seller') {
       router.push(role === 'SELLER' || role === 'ADMIN' ? '/seller' : '/seller/login');
     } else if (next === 'customer') {
-      // Customer goes through the account sign-in first (Google test).
-      // Already-signed-in users skip straight to the shop.
-      router.push(role ? '/' : '/auth/signin');
+      // Customer enters with an email account. Already signed in AS a
+      // customer → straight to the shop. Signed in as admin/seller (or not
+      // signed in at all) → the customer sign-in form.
+      if (role === 'USER') {
+        router.push('/');
+      } else {
+        if (role) {
+          await signOut({ redirect: false }).catch(() => {});
+        }
+        router.push('/auth/signin');
+      }
     } else {
       router.push('/');
     }

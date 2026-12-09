@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { useCartStore } from '@/store/useCartStore';
 import { BrandMark } from '@/components/brand/BrandMark';
+import { signOut, useSession } from 'next-auth/react';
 import { cn } from '@/lib/utils';
 import type { Dictionary } from '@/dictionaries';
 
@@ -34,6 +35,13 @@ export const Header = ({ dictionary, navLinks }: HeaderProps) => {
   const [scrolled, setScrolled] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  // Account menu (only rendered when signed in)
+  const { data: session } = useSession();
+  const user = session?.user;
+  const userRole = user?.role;
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+
   const toggleCart = useCartStore((state) => state.toggleCart);
   const cartCount = useCartStore((state) => state.totalItems());
 
@@ -48,6 +56,25 @@ export const Header = ({ dictionary, navLinks }: HeaderProps) => {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  // Close the account dropdown on outside click / Escape
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
+        setAccountOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAccountOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [accountOpen]);
 
   // SSR-safe language fallback (default to 'ar' for SSR)
   const currentLanguage = mounted ? language : 'ar';
@@ -192,16 +219,105 @@ export const Header = ({ dictionary, navLinks }: HeaderProps) => {
               ))}
             </div>
 
-            {/* Account */}
-            <Link
-              href="/auth/signin"
-              aria-label={label('حسابي', 'Mon compte', 'Account')}
-              className="hidden rounded-full p-2.5 text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-primary-600 dark:text-neutral-300 dark:hover:bg-neutral-800 sm:block"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
-                <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            </Link>
+            {/* Account: sign-in link when signed out, dropdown menu when signed in */}
+            {user ? (
+              <div className="relative hidden sm:block" ref={accountRef}>
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((open) => !open)}
+                  aria-label={label('حسابي', 'Mon compte', 'Account')}
+                  aria-haspopup="menu"
+                  aria-expanded={accountOpen}
+                  className="rounded-full p-2.5 text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-primary-600 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                >
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
+                    <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </button>
+
+                {accountOpen && (
+                  <div
+                    role="menu"
+                    className="absolute end-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+                  >
+                    <div className="border-b border-neutral-100 px-4 py-3 dark:border-neutral-800">
+                      <p className={cn('truncate text-sm font-bold text-neutral-900 dark:text-white', isRTL && 'font-arabic')}>
+                        {user.name || user.email}
+                      </p>
+                      {user.name && user.email && (
+                        <p className="truncate text-xs text-neutral-500">{user.email}</p>
+                      )}
+                    </div>
+                    <div className="p-2">
+                      <Link
+                        href="/account/orders"
+                        role="menuitem"
+                        onClick={() => setAccountOpen(false)}
+                        className={cn(
+                          'flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-primary-50 hover:text-primary-700 dark:text-neutral-200 dark:hover:bg-neutral-800',
+                          isRTL && 'font-arabic'
+                        )}
+                      >
+                        {label('طلباتي', 'Mes commandes', 'My orders')}
+                      </Link>
+
+                      {userRole === 'ADMIN' && (
+                        <Link
+                          href="/admin"
+                          role="menuitem"
+                          onClick={() => setAccountOpen(false)}
+                          className={cn(
+                            'flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-primary-50 hover:text-primary-700 dark:text-neutral-200 dark:hover:bg-neutral-800',
+                            isRTL && 'font-arabic'
+                          )}
+                        >
+                          {label('لوحة التحكم', 'Tableau de bord', 'Dashboard')}
+                        </Link>
+                      )}
+
+                      {userRole === 'SELLER' && (
+                        <Link
+                          href="/seller"
+                          role="menuitem"
+                          onClick={() => setAccountOpen(false)}
+                          className={cn(
+                            'flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-primary-50 hover:text-primary-700 dark:text-neutral-200 dark:hover:bg-neutral-800',
+                            isRTL && 'font-arabic'
+                          )}
+                        >
+                          {label('لوحة البائع', 'Espace vendeur', 'Seller panel')}
+                        </Link>
+                      )}
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          signOut({ callbackUrl: '/' });
+                        }}
+                        className={cn(
+                          'flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-neutral-800',
+                          isRTL && 'font-arabic'
+                        )}
+                      >
+                        {label('تسجيل الخروج', 'Se déconnecter', 'Sign out')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/auth/signin"
+                aria-label={label('حسابي', 'Mon compte', 'Account')}
+                className="hidden rounded-full p-2.5 text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-primary-600 dark:text-neutral-300 dark:hover:bg-neutral-800 sm:block"
+              >
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
+                  <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              </Link>
+            )}
 
             {/* Cart */}
             <button
@@ -352,16 +468,76 @@ export const Header = ({ dictionary, navLinks }: HeaderProps) => {
                 ))}
               </div>
 
-              <Link
-                href="/auth/signin"
-                onClick={() => setIsMenuOpen(false)}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
-              >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-                  <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-                {dictionary.common.login}
-              </Link>
+              {user ? (
+                <div className="mt-4 border-t border-neutral-100 pt-4 dark:border-neutral-800">
+                  <p className={cn('px-1 text-sm font-bold text-neutral-900 dark:text-white', isRTL && 'font-arabic')}>
+                    {user.name || user.email}
+                  </p>
+                  {user.name && user.email && (
+                    <p className="truncate px-1 text-xs text-neutral-500">{user.email}</p>
+                  )}
+                  <div className="mt-3 space-y-2">
+                    <Link
+                      href="/account/orders"
+                      onClick={() => setIsMenuOpen(false)}
+                      className={cn(
+                        'flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-neutral-900',
+                        isRTL && 'font-arabic'
+                      )}
+                    >
+                      {label('طلباتي', 'Mes commandes', 'My orders')}
+                    </Link>
+                    {userRole === 'ADMIN' && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setIsMenuOpen(false)}
+                        className={cn(
+                          'flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 px-6 py-3.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800',
+                          isRTL && 'font-arabic'
+                        )}
+                      >
+                        {label('لوحة التحكم', 'Tableau de bord', 'Dashboard')}
+                      </Link>
+                    )}
+                    {userRole === 'SELLER' && (
+                      <Link
+                        href="/seller"
+                        onClick={() => setIsMenuOpen(false)}
+                        className={cn(
+                          'flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 px-6 py-3.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800',
+                          isRTL && 'font-arabic'
+                        )}
+                      >
+                        {label('لوحة البائع', 'Espace vendeur', 'Seller panel')}
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        signOut({ callbackUrl: '/' });
+                      }}
+                      className={cn(
+                        'flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 px-6 py-3.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 dark:border-red-900/50 dark:hover:bg-red-950',
+                        isRTL && 'font-arabic'
+                      )}
+                    >
+                      {label('تسجيل الخروج', 'Se déconnecter', 'Sign out')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <Link
+                  href="/auth/signin"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+                    <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  {dictionary.common.login}
+                </Link>
+              )}
             </motion.nav>
           </motion.div>
         )}
