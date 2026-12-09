@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { signOut, useSession } from 'next-auth/react';
 import { ArrowRight, ShieldCheck, Store, User } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandMark';
+import { IntroFooter, IntroHeader } from '@/components/storefront/IntroChrome';
 import { setRoleCookie, type ShopRole } from '@/lib/roleGate';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { cn } from '@/lib/utils';
@@ -121,14 +122,17 @@ export default function WelcomePage() {
   return (
     <main
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 px-4 py-14"
+      className="relative flex min-h-screen flex-col overflow-hidden bg-neutral-950"
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(198,242,60,0.13)_0%,transparent_55%)]"
       />
 
-      <div className="relative w-full max-w-2xl animate-fade-up">
+      <IntroHeader />
+
+      <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
+        <div className="relative w-full max-w-2xl animate-fade-up">
         <div className="text-center">
           <Link href="/intro" aria-label="Elbasni" className="group inline-block">
             <BrandMark className="mx-auto h-16 w-16 transition-transform duration-300 group-hover:scale-105" />
@@ -152,7 +156,9 @@ export default function WelcomePage() {
           {renderRoleCard(cards[0], 1)}
           {renderRoleCard(cards[1], 2)}
         </div>
+        </div>
       </div>
+      <IntroFooter />
     </main>
   );
 }
