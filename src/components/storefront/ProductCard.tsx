@@ -77,7 +77,7 @@ export const ProductCard = ({ product, onAddToCart, onQuickView }: ProductCardPr
         <div className="text-xs text-neutral-500 mb-1 font-medium tracking-wide uppercase">
           {product.details.vendor}
         </div>
-        <h3 className="font-display font-semibold text-neutral-900 text-base mb-2 line-clamp-1 group-hover:text-primary-600 transition-colors">
+        <h3 className="font-display font-semibold text-neutral-900 text-lg tracking-tight mb-2 line-clamp-1 group-hover:text-primary-600 transition-colors">
           {title}
         </h3>
 

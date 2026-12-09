@@ -72,7 +72,12 @@ function customProducts(): Product[] {
 }
 
 function allProducts(): Product[] {
-  return [...MOCK_PRODUCTS.map(toStorefrontProduct), ...customProducts()];
+  const { products: customs, overrides, hiddenIds } = useProductsStore.getState();
+  const hidden = new Set(hiddenIds);
+  const mocks = MOCK_PRODUCTS.map(toStorefrontProduct)
+    .filter((p) => !hidden.has(p.id))
+    .map((p) => overrides[p.id] || p);
+  return [...mocks, ...customs.filter((p) => !hidden.has(p.id))];
 }
 
 // Collections can be either a real product category (dresses, tops, …) or a
@@ -175,9 +180,7 @@ export async function getProducts(filter?: ProductFilter, limit?: number | any, 
 }
 
 export async function getProductBySlug(handle: string): Promise<Product | null> {
-  const found = MOCK_PRODUCTS.find(p => p.slug === handle || p.handle === handle || p.id === handle);
-  if (found) return toStorefrontProduct(found);
-  return customProducts().find(p => p.handle === handle || p.slug === handle || p.id === handle) || null;
+  return allProducts().find(p => p.slug === handle || p.handle === handle || p.id === handle) || null;
 }
 
 export async function getCategories() {
@@ -202,9 +205,7 @@ export async function getFeatured(limit = 4): Promise<Product[]> {
 }
 
 export async function getById(id: string): Promise<Product | null> {
-  const found = MOCK_PRODUCTS.find(p => p.id === id || p.slug === id || p.handle === id);
-  if (found) return toStorefrontProduct(found);
-  return customProducts().find(p => p.id === id || p.slug === id || p.handle === id) || null;
+  return allProducts().find(p => p.id === id || p.slug === id || p.handle === id) || null;
 }
 
 export function getPriceInfo(variant: any): ProductPriceInfo {

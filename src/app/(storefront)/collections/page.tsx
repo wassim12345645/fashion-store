@@ -105,7 +105,7 @@ export default function CollectionsPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-400">
               {label('تسوّق حسب المجموعة', 'Achetez par collection', 'Shop by collection')}
             </p>
-            <h1 className="mt-3 max-w-2xl font-display text-3xl font-bold leading-tight sm:text-5xl">
+            <h1 className="mt-3 max-w-2xl font-display text-4xl font-bold tracking-tight sm:text-6xl">
               {label('كل ما تحتاجينه في مكان واحد', 'Tout ce qu’il vous faut au même endroit', 'Everything you need, in one place')}
             </h1>
             <p className="mt-4 max-w-xl text-neutral-400">
@@ -121,7 +121,7 @@ export default function CollectionsPage() {
 
       <main className="container-custom py-12">
         <section aria-labelledby="categories-heading">
-          <h2 id="categories-heading" className="font-display text-2xl font-bold text-neutral-900">
+          <h2 id="categories-heading" className="font-display text-2xl font-bold tracking-tight text-neutral-900">
             {label('الفئات', 'Catégories', 'Categories')}
           </h2>
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -130,7 +130,7 @@ export default function CollectionsPage() {
         </section>
 
         <section aria-labelledby="edits-heading" className="mt-14">
-          <h2 id="edits-heading" className="font-display text-2xl font-bold text-neutral-900">
+          <h2 id="edits-heading" className="font-display text-2xl font-bold tracking-tight text-neutral-900">
             {label('تشكيلات مختارة', 'Sélections', 'Curated edits')}
           </h2>
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">

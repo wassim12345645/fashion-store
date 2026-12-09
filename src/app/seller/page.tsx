@@ -15,6 +15,7 @@ import { useProductsStore } from '@/store/useProductsStore';
 import { sellerById, sellerIdOfProduct } from '@/lib/sellers';
 import { productDisplayName } from '@/lib/productName';
 import { wilayaDisplayName, communeDisplayName } from '@/lib/wilayaNames';
+import { IntroFooter } from '@/components/storefront/IntroChrome';
 import { collectionName } from '@/data/collections';
 import productService from '@/services/productService';
 import type { Product } from '@/types/product';
@@ -60,6 +61,7 @@ const TEXT = {
     addColor: 'إضافة',
     category: 'التصنيف',
     price: 'السعر (د.ج) *',
+    comparePrice: 'السعر قبل التخفيض (اختياري)',
     image: 'رابط الصورة',
     uploadLabel: 'صور المنتج',
     uploadHint: 'اختر حتى 4 صور — تُرفع مباشرة من جهازك',
@@ -109,6 +111,7 @@ const TEXT = {
     addColor: 'Ajouter',
     category: 'Catégorie',
     price: 'Prix (DZD) *',
+    comparePrice: 'Prix avant remise (optionnel)',
     image: 'URL de l\'image',
     uploadLabel: 'Photos du produit',
     uploadHint: 'Jusqu\'à 4 photos — envoyées directement depuis votre appareil',
@@ -158,6 +161,7 @@ const TEXT = {
     addColor: 'Add',
     category: 'Category',
     price: 'Price (DZD) *',
+    comparePrice: 'Price before discount (optional)',
     image: 'Image URL',
     uploadLabel: 'Product photos',
     uploadHint: 'Pick up to 4 photos — uploaded directly from your device',
@@ -231,6 +235,7 @@ interface ProductDraft {
   description: string;
   categorySlug: string;
   price: string;
+  comparePrice: string;
   images: string[];
   sizes: string[];
   colors: string[];
@@ -238,7 +243,7 @@ interface ProductDraft {
 }
 
 const EMPTY_DRAFT: ProductDraft = {
-  name: '', description: '', categorySlug: 'hoodies', price: '', images: [],
+  name: '', description: '', categorySlug: 'hoodies', price: '', comparePrice: '', images: [],
   sizes: ['M'], colors: ['Black'], customColor: '',
 };
 
@@ -413,6 +418,7 @@ export default function SellerPage() {
       setFormError(t.priceRequired);
       return null;
     }
+    const compareAt = Math.round(Number(draft.comparePrice));
     const sizeList = draft.sizes.length ? draft.sizes : ['M'];
     const colorList = draft.colors.length ? draft.colors : ['Black'];
     const handle = existing?.handle || uniqueHandle(slugify(draft.name));
@@ -426,6 +432,7 @@ export default function SellerPage() {
         color_hex: COLOR_HEX[v.color] || '#111111',
         sku: `${handle.toUpperCase()}-${i + 1}`,
         price,
+        compare_at_price: compareAt > price ? compareAt : undefined,
         inventory_quantity: 10,
       }));
     return {
@@ -451,7 +458,7 @@ export default function SellerPage() {
         status: 'active',
         featured: false,
         new_arrival: true,
-        on_sale: false,
+        on_sale: compareAt > price,
       },
       images: (draft.images.length
         ? draft.images
@@ -468,7 +475,7 @@ export default function SellerPage() {
 
   const submitProduct = () => {
     const existing = editingProductId
-      ? customProducts.find((p) => p.id === editingProductId)
+      ? myProducts.find((p) => p.id === editingProductId)
       : undefined;
     const product = buildProduct(existing);
     if (!product || !profile) return;
@@ -490,6 +497,7 @@ export default function SellerPage() {
       description: product.details.description_en || product.details.description || '',
       categorySlug: product.category_id || collections[0]?.slug || 'hoodies',
       price: String(product.variants[0]?.price ?? ''),
+      comparePrice: String(product.variants[0]?.compare_at_price ?? ''),
       images: product.images.map((im) => im.url),
       sizes: [...new Set(product.variants.map((v) => v.size))],
       colors: [...new Set(product.variants.map((v) => v.color))],
@@ -568,6 +576,10 @@ export default function SellerPage() {
       <label className="block">
         <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.price}</span>
         <input type="number" min={1} value={draft.price} onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value }))} className={shopInputClass} />
+      </label>
+      <label className="block">
+        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.comparePrice}</span>
+        <input type="number" min={0} value={draft.comparePrice} onChange={(e) => setDraft((d) => ({ ...d, comparePrice: e.target.value }))} className={shopInputClass} />
       </label>
       <div className="sm:col-span-2 lg:col-span-3">
         <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.uploadLabel}</span>
@@ -962,7 +974,7 @@ export default function SellerPage() {
                         {(product.variants[0]?.price ?? 0).toLocaleString('fr-DZ')} DZD
                       </p>
                     </div>
-                    {isMine && (
+                    {profile && (
                       <div className="flex items-center gap-2">
                         {isConfirming ? (
                           <>
@@ -1105,6 +1117,9 @@ export default function SellerPage() {
             </div>
           )}
         </section>
+      </div>
+      <div className="bg-neutral-950">
+        <IntroFooter />
       </div>
     </main>
   );

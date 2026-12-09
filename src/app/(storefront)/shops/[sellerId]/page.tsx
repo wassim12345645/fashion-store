@@ -84,7 +84,7 @@ export default function ShopPage({ params }: ShopPageProps) {
           <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-primary-500 px-3 py-1 text-xs font-bold text-neutral-950">
             {label('متجر', 'Boutique', 'Shop')}
           </span>
-          <h1 className="font-display text-3xl font-bold sm:text-5xl">{displayName}</h1>
+          <h1 className="font-display text-4xl font-bold tracking-tight sm:text-6xl">{displayName}</h1>
           <p className="mt-4 text-sm font-semibold text-primary-400">
             {products.length} {label('منتج', products.length === 1 ? 'produit' : 'produits', products.length === 1 ? 'product' : 'products')}
           </p>

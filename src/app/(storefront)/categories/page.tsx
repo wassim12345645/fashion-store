@@ -62,7 +62,7 @@ export default function CategoriesPage() {
             <Sparkles className="h-3.5 w-3.5" />
             <span>{label('كل التصنيفات', 'Toutes les catégories', 'All categories')}</span>
           </div>
-          <h1 className="mb-4 font-display text-4xl font-bold md:text-5xl">
+          <h1 className="mb-4 font-display text-5xl font-bold tracking-tight md:text-6xl">
             {label('تصفّحي التشكيلة', 'Explorez la sélection', 'Browse the lineup')}
           </h1>
           <p className="mx-auto max-w-2xl text-base text-neutral-400">
@@ -78,7 +78,7 @@ export default function CategoriesPage() {
       <main className="container-custom py-14">
         {/* Shops — each seller's own storefront (mixed products) */}
         <section aria-labelledby="shops-heading" className="mb-16">
-          <h2 id="shops-heading" className="font-display text-2xl font-bold sm:text-3xl">
+          <h2 id="shops-heading" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
             {label('متاجرنا', 'Nos boutiques', 'Our shops')}
           </h2>
           <p className="mt-2 text-sm text-neutral-400">
@@ -171,7 +171,7 @@ export default function CategoriesPage() {
         <section className="mt-16" aria-labelledby="edits">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <h2 id="edits" className="font-display text-2xl font-bold sm:text-3xl">
+              <h2 id="edits" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
                 {label('تشكيلات مختارة', 'Sélections', 'Curated edits')}
               </h2>
               <p className="mt-2 text-sm text-neutral-400">
@@ -227,7 +227,7 @@ export default function CategoriesPage() {
 
         {/* Bottom CTA */}
         <section className="mt-16 overflow-hidden rounded-3xl border border-primary-500/20 bg-gradient-to-r from-primary-600/15 via-neutral-900 to-accent-600/15 p-8 text-center sm:p-12">
-          <h2 className="font-display text-2xl font-bold sm:text-3xl">
+          <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
             {label('ما زلت تبحث عن قطعة ناقصة؟', 'Toujours à la recherche de la pièce parfaite ?', 'Still looking for the perfect piece?')}
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-neutral-400">

@@ -16,6 +16,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandMark';
+import { IntroFooter } from '@/components/storefront/IntroChrome';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { cn } from '@/lib/utils';
 
@@ -184,8 +185,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto p-6 md:p-8">
-        <div className="mx-auto max-w-7xl">{children}</div>
+      <main className="flex flex-1 flex-col overflow-y-auto">
+        <div className="mx-auto w-full max-w-7xl flex-1 p-6 md:p-8">{children}</div>
+        <div className="bg-neutral-950">
+          <IntroFooter />
+        </div>
       </main>
     </div>
   );
