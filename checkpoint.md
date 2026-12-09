@@ -26,19 +26,35 @@
 - 404 on `/login`: resolved by creating redirect page at `src/app/(storefront)/login/page.tsx`
 - `Cannot find module '.prisma/client/default'` in NextAuth SSR: resolved by wrapping `@prisma/client` require in `src/lib/prisma.ts` with try-catch fallback
 - CSS variable updates applied to match new Tailwind luxury palette
+- **Checkout redirected to `/products` with a React "setState during render" warning**: `router.push()` ran in the component body before the persisted cart rehydrated. Moved to a `useEffect` guarded by `mounted`, added a hydration loader, and made the success screen win over the empty-cart guard (it previously hung on the spinner because `clearCart()` emptied the cart first).
+- **`/account/orders` 404** (linked from the order-confirmation screen): created the page backed by a new persisted `useOrdersStore`; checkout now saves each placed order.
+- **`/admin/orders`, `/admin/builder`, `/admin/shipping` all 404** (linked from the admin sidebar, never existed): created all three, fully wired (see Current Work).
+- **Order stored raw codes** (`commune: "1601"`): checkout now resolves display names via `getWilayaName` / `getCommuneName`.
 
 ## Pending Jobs
-- Create `/categories` page at `src/app/(storefront)/categories/page.tsx` to fix 404
 - Configure Nodemailer/Gmail service for auth and transactional emails
 - Build password reset flow and multi-language email templates
+- Test Google sign-in end-to-end with a real Google account (client configured, consent screen may need test users)
+- Set env vars on Vercel (GOOGLE_CLIENT_ID/SECRET, ADMIN_CODE, SELLER_CODE, DATABASE_URL)
+- Persist orders/products to PostgreSQL instead of localStorage (checkout + admin currently use local stores; DB is up and seeded)
 
 ## Current Work
-- CSS variables updated in `src/styles/globals.css` to match new Tailwind luxury palette
-- Prisma client generation error bypassed with try-catch fallback in `src/lib/prisma.ts`
-- Hero3D animations, Header login button, and `/login` redirect configured
+- Google OAuth: real Client ID + Secret in `.env` (client `elbasni`, redirect URIs: localhost:3000 + theta-livid.vercel.app) — sign-in reaches Google correctly
+- PostgreSQL 17 on `F:\PostgreSQL\17`, service `postgresql-x64-17` running, DB `fashion_store` created and schema pushed (`prisma7 db push`); `src/lib/prisma.ts` uses the `PrismaPg` driver adapter (Prisma 7 requires it)
+- Seeded users: wassim@marketplace.dz/11111111111 (ADMIN), aymen/222..., anes/333..., chakib/444..., oussama/555... (USER)
+- All logins verified: admin `1122579230`, seller `24`, customer email+password ✅ (credentials POST ~1.3s; dev first-hit compiles ~5s)
+- C: drive cleaned: 0 → ~4.7 GB free (npm cache, pip cache, old temp files)
+- **Full site audit** (user: "chof wch kein problem fl website w e3dlhm"): `tsc` 0 errors, 23/23 routes 200 with no `undefined`/`NaN`/app errors, storefront + admin flows exercised in the browser with 0 console errors/warnings.
+- Fixed the checkout redirect/render bug and the order-confirmation flow (see Errors and Fixes).
+- **New `/account/orders`**: lists persisted orders (status badge, items, totals, delivery, payment), empty state, AR/FR/EN + RTL.
+- **New `/admin/orders`**: 12 orders (2 live from this browser + 10 demo), search, status filter chips with counts, per-row status select.
+- **New `/admin/shipping`**: base fee + free-shipping threshold + per-wilaya overrides for all 58 wilayas, live preview, search, reset — consumed by checkout through `useShippingStore`/`computeShipping` (verified: Adrar override 1,200 DZD, Alger base 750 DZD, threshold free shipping).
+- **New `/admin/builder`**: reorders/toggles the home sections and edits hero + featured copy per language — consumed by the home page through `usePageBuilderStore` (verified: custom FR hero title shown, featured section hidden, reset restored defaults).
+- New stores: `src/store/useOrdersStore.ts`, `src/store/useShippingStore.ts`, `src/store/usePageBuilderStore.ts` (all zustand + persist).
+- `Hero3D` accepts optional `title`/`subtitle` (falls back to the dictionary); `CheckoutForm` takes `onWilayaChange` so the order summary prices delivery for the selected wilaya.
 
 ## Next Step
-- Create `/categories` page at `src/app/(storefront)/categories/page.tsx` to fix 404
+- Test Google sign-in with a real account, then continue pending jobs (Gmail/email service)
 
 ## Critical Context
 - Arabic (`ar`) is default locale; RTL mandatory

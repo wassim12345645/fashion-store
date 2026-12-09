@@ -5,8 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { getDictionary } from '@/dictionaries';
 import { useCartStore } from '@/store/useCartStore';
+import { useOrdersStore } from '@/store/useOrdersStore';
+import { useShippingStore, computeShipping } from '@/store/useShippingStore';
 import { CheckoutForm, CheckoutData } from '@/components/storefront/CheckoutForm';
 import { formatPrice } from '@/lib/utils';
+import { getWilayaName, getCommuneName } from '@/data/algeria';
 import { buildWhatsAppOrderUrl, STORE_WHATSAPP_PHONE } from '@/lib/whatsapp';
 
 export default function CheckoutPage() {
@@ -14,8 +17,11 @@ export default function CheckoutPage() {
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const { items, subtotal: getSubtotal, clearCart } = useCartStore();
+  const addOrder = useOrdersStore((s) => s.addOrder);
+  const shippingSettings = useShippingStore();
+  const [wilaya, setWilaya] = useState('');
   const subtotal = getSubtotal();
-  const shipping = subtotal > 15000 ? 0 : 600;
+  const shipping = computeShipping(subtotal, wilaya, shippingSettings);
   const total = subtotal + shipping;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
@@ -29,11 +35,15 @@ export default function CheckoutPage() {
   const currentLanguage = mounted ? language : 'ar';
   const dictionary = getDictionary(currentLanguage);
 
-  // Redirect if cart is empty
-  if (items.length === 0) {
-    router.push('/products');
-    return null;
-  }
+  // Redirect if the cart is empty — but only AFTER client hydration.
+  // The persisted store rehydrates after mount, so checking during render
+  // would falsely redirect (and calling router.push while rendering trips
+  // React's "setState during render" warning).
+  useEffect(() => {
+    if (mounted && !showSuccess && items.length === 0) {
+      router.replace('/products');
+    }
+  }, [mounted, showSuccess, items.length, router]);
 
   const handleSubmit = async (data: CheckoutData) => {
     setIsSubmitting(true);
@@ -70,9 +80,41 @@ export default function CheckoutPage() {
         window.open(url, '_blank', 'noopener');
       }
       
-      // Clear cart after successful order
-      clearCart();
+      // Persist the order so it shows up on /account/orders
+      addOrder({
+        id: newOrderId,
+        createdAt: new Date().toISOString(),
+        items: items.map((item) => ({
+          name:
+            currentLanguage === 'fr'
+              ? item.product.details.title_fr || item.product.details.title
+              : currentLanguage === 'en'
+                ? item.product.details.title_en || item.product.details.title
+                : item.product.details.title_ar || item.product.details.title,
+          size: item.variant.size,
+          color: item.variant.color,
+          quantity: item.quantity,
+          price: item.variant.price,
+        })),
+        subtotal,
+        shipping,
+        total,
+        paymentMethod: data.paymentMethod,
+        customer: {
+          fullName: `${data.firstName} ${data.lastName}`.trim(),
+          phone: data.phone,
+          email: data.email,
+          wilaya: getWilayaName(data.wilaya, currentLanguage) || data.wilaya,
+          commune: getCommuneName(data.wilaya, data.commune, currentLanguage) || data.commune,
+          address: data.address,
+        },
+        status: 'pending',
+      });
+
+      // Clear cart after successful order (success flag first so the
+      // empty-cart guard never races the confirmation screen)
       setShowSuccess(true);
+      clearCart();
     } catch (error) {
       console.error('Failed to place order:', error);
       alert(dictionary.checkout.error_placing_order);
@@ -88,6 +130,17 @@ export default function CheckoutPage() {
   const handleViewOrders = () => {
     router.push('/account/orders');
   };
+
+  // Wait for the persisted cart to hydrate before rendering (or redirecting).
+  // The success screen must win: it shows after clearCart() empties the cart.
+  if (!mounted || (items.length === 0 && !showSuccess)) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center" dir={currentLanguage === 'ar' ? 'rtl' : 'ltr'}>
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary-600 border-t-transparent" />
+        <span className="sr-only">{dictionary.common.loading}</span>
+      </div>
+    );
+  }
 
   if (showSuccess && orderId) {
     return (
@@ -152,7 +205,11 @@ export default function CheckoutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Checkout Form */}
             <div className="lg:col-span-2">
-              <CheckoutForm onSubmit={handleSubmit} isSubmitting={isSubmitting} />
+              <CheckoutForm
+                onSubmit={handleSubmit}
+                isSubmitting={isSubmitting}
+                onWilayaChange={setWilaya}
+              />
             </div>
 
             {/* Order Summary */}

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { getDictionary } from '@/dictionaries';
 import { useCartStore } from '@/store/useCartStore';
+import { useShippingStore, computeShipping } from '@/store/useShippingStore';
 import { formatPrice } from '@/lib/utils';
 import { AddressSelector } from './AddressSelector';
 import type { CartItem } from '@/store/useCartStore';
@@ -11,6 +12,8 @@ import type { CartItem } from '@/store/useCartStore';
 interface CheckoutFormProps {
   onSubmit: (data: CheckoutData) => Promise<void>;
   isSubmitting: boolean;
+  /** Reports the selected wilaya so the order summary can price delivery. */
+  onWilayaChange?: (wilaya: string) => void;
 }
 
 export interface CheckoutData {
@@ -29,12 +32,14 @@ export interface CheckoutData {
   paymentMethod: 'cod' | 'whatsapp';
 }
 
-export const CheckoutForm = ({ onSubmit, isSubmitting }: CheckoutFormProps) => {
+export const CheckoutForm = ({ onSubmit, isSubmitting, onWilayaChange }: CheckoutFormProps) => {
   const { language } = useLanguageStore();
   const [mounted, setMounted] = useState(false);
   const { items, subtotal: getSubtotal, clearCart } = useCartStore();
   const subtotal = getSubtotal();
-  const shipping = subtotal > 15000 ? 0 : 600; // Free shipping over 15000 DZD
+  const shippingSettings = useShippingStore();
+  const [wilaya, setWilaya] = useState('');
+  const shipping = computeShipping(subtotal, wilaya, shippingSettings); // rules from /admin/shipping
   const total = subtotal + shipping;
 
   useEffect(() => {
@@ -103,6 +108,10 @@ export const CheckoutForm = ({ onSubmit, isSubmitting }: CheckoutFormProps) => {
 
   const handleInputChange = (field: keyof CheckoutData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    if (field === 'wilaya') {
+      setWilaya(value);
+      onWilayaChange?.(value);
+    }
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: undefined }));
     }

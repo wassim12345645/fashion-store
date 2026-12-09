@@ -7,7 +7,12 @@ function createPrismaClient(): PrismaClient {
   try {
     // Dynamic import to avoid type errors when Prisma client isn't generated
     const { PrismaClient: PrismaClientClass } = require('@prisma/client')
+    // Prisma 7 requires a driver adapter — without it the constructor throws
+    // and we would silently fall back to the mock client above.
+    const { PrismaPg } = require('@prisma/adapter-pg')
+    const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
     return new PrismaClientClass({
+      adapter,
       log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
     })
   } catch (error) {

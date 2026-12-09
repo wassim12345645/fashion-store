@@ -17,7 +17,13 @@ const HeroScene = dynamic(() => import('@/components/three/HeroScene'), {
   loading: () => null,
 });
 
-export const Hero3D = () => {
+interface Hero3DProps {
+  /** Optional copy overrides (from /admin/builder); falls back to the dictionary. */
+  title?: string;
+  subtitle?: string;
+}
+
+export const Hero3D = ({ title, subtitle }: Hero3DProps) => {
   const { language } = useLanguageStore();
   const [mounted, setMounted] = useState(false);
   const [webglReady, setWebglReady] = useState(false);
@@ -111,7 +117,7 @@ export const Hero3D = () => {
               `
             }}
           >
-            {dictionary.home.hero_title}
+            {title || dictionary.home.hero_title}
           </motion.h1>
 
           {/* Subtitle */}
@@ -121,7 +127,7 @@ export const Hero3D = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.6, ease: 'easeOut' }}
           >
-            {dictionary.home.hero_subtitle}
+            {subtitle || dictionary.home.hero_subtitle}
           </motion.p>
 
           {/* CTA Buttons */}

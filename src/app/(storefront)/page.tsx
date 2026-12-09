@@ -1,26 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Loader2 } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
-import { getDictionary } from '@/dictionaries';
 import { hasRoleCookie } from '@/lib/roleGate';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { IntroGate } from '@/components/storefront/IntroGate';
 import productService from '@/services/productService';
 import { ProductGrid } from '@/components/storefront/ProductGrid';
 import { Hero3D } from '@/components/storefront/Hero3D';
+import { usePageBuilderStore } from '@/store/usePageBuilderStore';
 import type { Product } from '@/types/product';
 
 export default function HomePage() {
   const { status } = useSession();
   const { language } = useLanguageStore();
-  const dictionary = getDictionary(language);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [identified, setIdentified] = useState(false);
   const [showIntro, setShowIntro] = useState(false);
+
+  // Section order + copy overrides edited on /admin/builder
+  const builder = usePageBuilderStore();
+  const langKey = language === 'fr' || language === 'en' ? language : 'ar';
 
   /**
    * Entry flow: a first-time visitor lands on the intro screen (brand +
@@ -63,24 +66,40 @@ export default function HomePage() {
     );
   }
 
+  // Default section copy — an admin override on /admin/builder wins.
+  const defaultFeaturedTitle =
+    language === 'ar' ? 'منتجات مميزة' : language === 'fr' ? 'Produits en vedette' : 'Featured Products';
+  const defaultFeaturedSubtitle =
+    language === 'ar'
+      ? 'اختياراتنا الخاصة لتألقك في كل المناسبات'
+      : language === 'fr'
+        ? 'Nos sélections spéciales pour toutes vos occasions'
+        : 'Our special selections for every occasion';
+
   return (
     <div className="flex flex-col min-h-screen">
-      {/* 3D Hero Section */}
-      <Hero3D />
+      {/* Sections in the order configured on /admin/builder */}
+      {builder.sections
+        .filter((section) => section.enabled)
+        .map((section) => (
+          <Fragment key={section.id}>
+            {section.id === 'hero' && (
+              <Hero3D
+                title={builder.hero[langKey].title}
+                subtitle={builder.hero[langKey].subtitle}
+              />
+            )}
 
-      {/* Featured Products Section with 3D background */}
-      <ProductGrid
-        products={featuredProducts}
-        loading={loading}
-        title={language === 'ar' ? 'منتجات مميزة' : language === 'fr' ? 'Produits en vedette' : 'Featured Products'}
-        subtitle={
-          language === 'ar'
-            ? 'اختياراتنا الخاصة لتألقك في كل المناسبات'
-            : language === 'fr'
-            ? 'Nos sélections spéciales pour toutes vos occasions'
-            : 'Our special selections for every occasion'
-        }
-      />
+            {section.id === 'featured' && (
+              <ProductGrid
+                products={featuredProducts}
+                loading={loading}
+                title={builder.featured[langKey].title || defaultFeaturedTitle}
+                subtitle={builder.featured[langKey].subtitle || defaultFeaturedSubtitle}
+              />
+            )}
+          </Fragment>
+        ))}
     </div>
   );
 }
