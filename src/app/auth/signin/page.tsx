@@ -233,6 +233,12 @@ function SignInForm() {
                 <input type="checkbox" className="w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary-500" />
                 <span className={`text-sm text-neutral-600 ${isRTL ? 'font-arabic' : ''}`}>{dict.rememberMe}</span>
               </label>
+              <Link
+                href="/auth/forgot-password"
+                className={`text-sm font-medium text-primary-600 hover:text-primary-700 hover:underline ${isRTL ? 'font-arabic' : ''}`}
+              >
+                {dict.forgotPassword}
+              </Link>
             </div>
 
             <button

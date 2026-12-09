@@ -30,6 +30,8 @@ type User = {
   emailVerified: Date | null
   name: string | null
   passwordHash: string | null
+  passwordResetToken: string | null
+  passwordResetExpiry: Date | null
   role: 'USER' | 'ADMIN'
   image: string | null
   phone: string | null

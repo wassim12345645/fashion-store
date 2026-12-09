@@ -105,6 +105,8 @@ model User {
   emailVerified DateTime?
   name          String?
   passwordHash  String?
+  passwordResetToken  String?
+  passwordResetExpiry DateTime?
   role          Role      @default(USER)
   image         String?
   phone         String?

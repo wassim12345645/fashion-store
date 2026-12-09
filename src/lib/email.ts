@@ -196,3 +196,56 @@ export async function sendOrderConfirmationEmail(order: PlacedOrder) {
     html,
   });
 }
+
+/**
+ * Bilingual (Arabic + French) password-reset email. The raw token only ever
+ * travels inside this email link — the database stores its sha256 hash.
+ */
+export async function sendPasswordResetEmail(email: string, rawToken: string) {
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const resetUrl = `${baseUrl}/auth/reset-password?token=${encodeURIComponent(rawToken)}`;
+  const user = process.env.GMAIL_USER as string;
+
+  const html = `
+  <div dir="rtl" style="font-family:Tahoma, Arial, sans-serif;background:#f5f5f4;padding:24px 12px;margin:0;">
+    <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e7e5e4;">
+      <div style="background:#0c0c0e;padding:28px 24px;text-align:center;">
+        <div style="font-size:26px;font-weight:800;letter-spacing:2px;color:#ffffff;">ELBASNI <span style="color:#c6f23c;">البسني</span></div>
+      </div>
+      <div style="padding:28px 24px;text-align:center;">
+        <h1 style="margin:0 0 8px;font-size:22px;color:#171717;">إعادة تعيين كلمة المرور</h1>
+        <p style="margin:0 0 6px;font-size:16px;font-weight:600;color:#404040;">Réinitialisation de votre mot de passe</p>
+        <p style="margin:0 0 4px;color:#525252;font-size:14px;line-height:1.7;">طلبتَ إعادة تعيين كلمة المرور لحسابك في متجر البسني. اضغط على الزر لتحديد كلمة مرور جديدة.</p>
+        <p style="margin:0 0 24px;color:#525252;font-size:14px;line-height:1.7;">Vous avez demandé la réinitialisation du mot de passe de votre compte Elbasni. Cliquez sur le bouton pour définir un nouveau mot de passe.</p>
+
+        <a href="${escapeHtml(resetUrl)}" style="display:inline-block;background:#c6f23c;color:#171717;font-weight:700;font-size:15px;text-decoration:none;padding:14px 36px;border-radius:12px;">تعيين كلمة مرور جديدة / Nouveau mot de passe</a>
+
+        <p style="margin:24px 0 0;color:#8a8a8a;font-size:12px;line-height:1.7;">هذا الرابط صالح لمدة ساعة واحدة فقط ولا يُستخدم إلا مرة واحدة. إذا لم تطلب هذا، تجاهل هذا الإيميل.</p>
+        <p style="margin:4px 0 0;color:#8a8a8a;font-size:12px;line-height:1.7;">Ce lien est valable 1 heure uniquement et à usage unique. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>
+      </div>
+      <div style="background:#0c0c0e;padding:16px 24px;text-align:center;font-size:12px;color:#a3a3a3;">${escapeHtml(L.footer)}</div>
+    </div>
+  </div>`;
+
+  const text = [
+    'إعادة تعيين كلمة المرور — البسني',
+    'Réinitialisation de votre mot de passe — Elbasni',
+    '',
+    'لتعيين كلمة مرور جديدة، افتح هذا الرابط (صالح لمدة ساعة، استعمال مرة واحدة):',
+    'Pour définir un nouveau mot de passe, ouvrez ce lien (valable 1 heure, usage unique) :',
+    resetUrl,
+    '',
+    'إذا لم تطلب هذا، تجاهل هذا الإيميل. / Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.',
+    '',
+    L.footer,
+  ].join('\n');
+
+  const transporter = getTransporter();
+  return transporter.sendMail({
+    from: `"Elbasni | البسني" <${user}>`,
+    to: email,
+    subject: '🔐 إعادة تعيين كلمة المرور / Réinitialisation du mot de passe — Elbasni',
+    text,
+    html,
+  });
+}
