@@ -91,6 +91,33 @@ export default function WelcomePage() {
     { role: 'customer' as ShopRole, icon: User, title: t.customer, desc: t.customerDesc },
   ];
 
+  const renderRoleCard = (card: (typeof cards)[number], index: number) => {
+    const Icon = card.icon;
+    return (
+      <button
+        key={card.role}
+        type="button"
+        data-role={card.role}
+        onClick={() => enterAs(card.role)}
+        className="group relative h-full w-full animate-fade-up rounded-3xl border border-white/10 bg-white/5 p-6 text-start transition-all duration-300 hover:-translate-y-1 hover:border-primary-500/60 hover:bg-white/10 hover:shadow-2xl hover:shadow-primary-500/10 focus:outline-none focus:ring-2 focus:ring-primary-500/60"
+        style={{ animationDelay: `${index * 90}ms` }}
+      >
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-500/15 text-primary-400 transition-colors group-hover:bg-primary-500 group-hover:text-neutral-950">
+          <Icon className="h-6 w-6" />
+        </span>
+        <span className={cn('mt-4 block font-display text-xl font-bold text-white', isRTL && 'font-arabic')}>
+          {card.title}
+        </span>
+        <span className={cn('mt-1.5 block text-sm leading-relaxed text-neutral-400', isRTL && 'font-arabic')}>
+          {card.desc}
+        </span>
+        <span className="mt-4 block text-primary-400 transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
+          <ArrowRight className="h-5 w-5 rtl:-scale-x-100" />
+        </span>
+      </button>
+    );
+  };
+
   return (
     <main
       dir={isRTL ? 'rtl' : 'ltr'}
@@ -117,33 +144,15 @@ export default function WelcomePage() {
           <p className={cn('mt-3 text-sm text-neutral-400 sm:text-base', isRTL && 'font-arabic')}>{t.subtitle}</p>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cards.map((card, index) => {
-            const Icon = card.icon;
-            return (
-              <button
-                key={card.role}
-                type="button"
-                data-role={card.role}
-                onClick={() => enterAs(card.role)}
-                className="group relative animate-fade-up rounded-3xl border border-white/10 bg-white/5 p-6 text-start transition-all duration-300 hover:-translate-y-1 hover:border-primary-500/60 hover:bg-white/10 hover:shadow-2xl hover:shadow-primary-500/10 focus:outline-none focus:ring-2 focus:ring-primary-500/60"
-                style={{ animationDelay: `${index * 90}ms` }}
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-500/15 text-primary-400 transition-colors group-hover:bg-primary-500 group-hover:text-neutral-950">
-                  <Icon className="h-6 w-6" />
-                </span>
-                <span className={cn('mt-4 block font-display text-xl font-bold text-white', isRTL && 'font-arabic')}>
-                  {card.title}
-                </span>
-                <span className={cn('mt-1.5 block text-sm leading-relaxed text-neutral-400', isRTL && 'font-arabic')}>
-                  {card.desc}
-                </span>
-                <span className="mt-4 block text-primary-400 transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
-                  <ArrowRight className="h-5 w-5 rtl:-scale-x-100" />
-                </span>
-              </button>
-            );
-          })}
+        {/* Pyramid inside a square frame: admin on top, seller + customer below */}
+        <div className="mx-auto mt-10 w-full max-w-3xl rounded-[2rem] border border-white/10 bg-white/[0.03] p-6 backdrop-blur sm:p-10">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-full max-w-sm">{renderRoleCard(cards[0], 0)}</div>
+            <div className="grid w-full gap-4 sm:grid-cols-2">
+              {renderRoleCard(cards[1], 1)}
+              {renderRoleCard(cards[2], 2)}
+            </div>
+          </div>
         </div>
       </div>
     </main>
