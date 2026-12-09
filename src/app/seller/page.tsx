@@ -255,7 +255,7 @@ const COLOR_PALETTE = ['Black', 'White', 'Grey', 'Navy', 'Blue', 'Khaki', 'Olive
 export default function SellerPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
-  const { language } = useLanguageStore();
+  const { language, setLanguage } = useLanguageStore();
   const localOrders = useOrdersStore((s) => s.orders);
   const updateOrderStatus = useOrdersStore((s) => s.updateOrderStatus);
   const collections = useCategoriesStore((s) => s.collections);
@@ -703,6 +703,26 @@ export default function SellerPage() {
               </span>
             </span>
           </Link>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1" role="group" aria-label="Language">
+              {(['ar', 'fr', 'en'] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => setLanguage(lang)}
+                  aria-pressed={currentLanguage === lang}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-all duration-200',
+                    currentLanguage === lang
+                      ? 'bg-primary-500 text-neutral-950 shadow-md shadow-primary-500/30'
+                      : 'text-neutral-400 hover:bg-white/10 hover:text-white',
+                    lang === 'ar' && 'font-arabic'
+                  )}
+                >
+                  {lang}
+                </button>
+              ))}
+            </div>
           <button
             type="button"
             onClick={handleSignOut}
@@ -711,6 +731,7 @@ export default function SellerPage() {
             <LogOut className={cn('h-4 w-4', isRTL && '-scale-x-100')} />
             <span className={cn(isRTL && 'font-arabic')}>{t.signOut}</span>
           </button>
+          </div>
         </div>
       </header>
 

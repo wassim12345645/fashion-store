@@ -58,7 +58,7 @@ const TEXT = {
 export default function SellerLoginPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
-  const { language } = useLanguageStore();
+  const { language, setLanguage } = useLanguageStore();
   const [mounted, setMounted] = useState(false);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -116,6 +116,26 @@ export default function SellerLoginPage() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(198,242,60,0.12)_0%,transparent_55%)]"
       />
+
+      <div className="absolute end-4 top-4 z-10 flex items-center gap-1" role="group" aria-label="Language">
+        {(['ar', 'fr', 'en'] as const).map((lang) => (
+          <button
+            key={lang}
+            type="button"
+            onClick={() => setLanguage(lang)}
+            aria-pressed={currentLanguage === lang}
+            className={cn(
+              'rounded-lg px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-all duration-200',
+              currentLanguage === lang
+                ? 'bg-primary-500 text-neutral-950 shadow-md shadow-primary-500/30'
+                : 'text-neutral-400 hover:bg-white/10 hover:text-white',
+              lang === 'ar' && 'font-arabic'
+            )}
+          >
+            {lang}
+          </button>
+        ))}
+      </div>
 
       <div className="relative w-full max-w-sm animate-fade-up">
         <div className="mb-8 text-center">
