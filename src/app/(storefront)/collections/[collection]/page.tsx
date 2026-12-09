@@ -11,6 +11,8 @@ import type { Product } from '@/types/product';
 import { ProductGrid } from '@/components/storefront/ProductGrid';
 import { findCollection, collectionName, collectionDescription } from '@/data/collections';
 import { useCategoriesStore } from '@/store/useCategoriesStore';
+import { findSellerByCategory } from '@/lib/sellers';
+import { Store } from 'lucide-react';
 
 interface CollectionPageProps {
   params: { collection: string };
@@ -45,6 +47,7 @@ export default function CollectionPage({ params }: CollectionPageProps) {
     s.collections.find((c) => c.slug === params.collection)
   );
   const collection = storedCollection ?? findCollection(params.collection);
+  const seller = findSellerByCategory(params.collection);
   const sortBy = searchParams.get('sort') || 'newest';
 
   useEffect(() => {
@@ -139,6 +142,12 @@ export default function CollectionPage({ params }: CollectionPageProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
           >
+            {seller && (
+              <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-primary-500 px-3 py-1 text-xs font-bold text-neutral-950">
+                <Store className="h-3.5 w-3.5" />
+                {seller.name}
+              </span>
+            )}
             <h1 className="font-display text-3xl font-bold sm:text-5xl">{title}</h1>
             <p className="mt-3 max-w-2xl text-neutral-400">{description}</p>
             {!loading && (

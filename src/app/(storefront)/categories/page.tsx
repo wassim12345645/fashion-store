@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Store } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { getDictionary } from '@/dictionaries';
 import { collectionName, collectionDescription } from '@/data/collections';
 import { useCategoriesStore } from '@/store/useCategoriesStore';
+import { findSellerByCategory } from '@/lib/sellers';
 import productService from '@/services/productService';
 
 export default function CategoriesPage() {
@@ -37,6 +38,10 @@ export default function CategoriesPage() {
 
   const categories = collections.filter((collection) => collection.kind === 'category');
   const edits = collections.filter((collection) => collection.kind === 'edit');
+  // Shop name per category (seller-owned categories carry their seller)
+  const sellerBySlug = Object.fromEntries(
+    collections.map((c) => [c.slug, findSellerByCategory(c.slug)?.name])
+  );
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white" dir={isRTL ? 'rtl' : 'ltr'}>
@@ -84,7 +89,13 @@ export default function CategoriesPage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/60 to-transparent" />
 
                 <div className="relative z-10">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-400">
+                  {sellerBySlug[collection.slug] && (
+                    <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary-500 px-2.5 py-1 text-[11px] font-bold text-neutral-950">
+                      <Store className="h-3.5 w-3.5" />
+                      {sellerBySlug[collection.slug]}
+                    </span>
+                  )}
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-400">
                     {counts[collection.slug] ?? 0}{' '}
                     {label('قطعة', counts[collection.slug] === 1 ? 'pièce' : 'pièces', counts[collection.slug] === 1 ? 'item' : 'items')}
                   </span>
