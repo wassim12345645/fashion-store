@@ -186,7 +186,7 @@ export default function CategoriesPage() {
               href="/collections"
               className="shrink-0 text-sm font-semibold text-primary-400 transition-colors hover:text-primary-300"
             >
-              {label('عرض الكل', 'Tout voir', 'View all')} ←
+              {label('عرض الكل', 'Tout voir', 'View all')} {isRTL ? '←' : '→'}
             </Link>
           </div>
 

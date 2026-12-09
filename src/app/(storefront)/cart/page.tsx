@@ -95,7 +95,7 @@ export default function CartPage() {
             className="mt-8 inline-flex items-center gap-2 rounded-xl bg-primary-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-primary-600/25 transition-all hover:bg-primary-700"
           >
             {label('ابدئي التسوق', 'Commencer à acheter', 'Start shopping')}
-            <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
+            <ArrowRight className={cn('h-4 w-4', isRTL && '-scale-x-100')} />
           </Link>
         </div>
       ) : (
@@ -197,7 +197,7 @@ export default function CartPage() {
                   isRTL && 'font-arabic'
                 )}
               >
-                <ArrowRight className="h-4 w-4 rotate-180 rtl:-scale-x-100" />
+                <ArrowRight className={cn('h-4 w-4', isRTL && '-scale-x-100')} />
                 {label('متابعة التسوق', 'Continuer mes achats', 'Continue shopping')}
               </Link>
               <button
@@ -237,7 +237,7 @@ export default function CartPage() {
               </p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-primary-100">
                 <div
-                  className="h-full rounded-full bg-gradient-to-l from-primary-600 to-primary-400 transition-all duration-700 rtl:bg-gradient-to-r"
+                  className={cn('h-full rounded-full from-primary-600 to-primary-400 transition-all duration-700', isRTL ? 'bg-gradient-to-r' : 'bg-gradient-to-l')}
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -265,7 +265,7 @@ export default function CartPage() {
               className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary-600/25 transition-all hover:bg-primary-700"
             >
               {label('إتمام الطلب', 'Commander', 'Checkout')}
-              <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
+              <ArrowRight className={cn('h-4 w-4', isRTL && '-scale-x-100')} />
             </Link>
             <p className={cn('mt-3 text-center text-xs text-neutral-400', isRTL && 'font-arabic')}>
               {label('الدفع عند الاستلام — 58 ولاية', 'Paiement à la livraison — 58 wilayas', 'Cash on delivery — 58 wilayas')}

@@ -269,7 +269,7 @@ export function IntroGate() {
               )}
             >
               {t.cta}
-              <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
+              <ArrowRight className={cn('h-5 w-5 transition-transform duration-300', isRTL ? '-scale-x-100 group-hover:-translate-x-1' : 'group-hover:translate-x-1')} />
             </button>
           </div>
         </div>

@@ -158,7 +158,7 @@ export default function CollectionPage({ params }: CollectionPageProps) {
             href="/collections"
             className="text-sm font-medium text-neutral-500 transition-colors hover:text-primary-600"
           >
-            ← {isRTL ? 'كل المجموعات' : currentLanguage === 'fr' ? 'Toutes les collections' : 'All collections'}
+            {isRTL ? '←' : '→'} {isRTL ? 'كل المجموعات' : currentLanguage === 'fr' ? 'Toutes les collections' : 'All collections'}
           </Link>
 
           <label className="flex items-center gap-2 text-sm text-neutral-600">

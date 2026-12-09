@@ -418,7 +418,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100">
                     <div
-                      className="animate-bar-grow h-full rounded-full bg-gradient-to-l from-primary-600 to-primary-400 rtl:bg-gradient-to-r"
+                      className={cn('animate-bar-grow h-full rounded-full from-primary-600 to-primary-400', isRTL ? 'bg-gradient-to-r' : 'bg-gradient-to-l')}
                       style={{ width: `${item.share}%` }}
                     />
                   </div>
