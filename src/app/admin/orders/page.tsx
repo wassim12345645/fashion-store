@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Search, ShoppingBag, Store } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { useOrdersStore, type OrderStatus, type PlacedOrder } from '@/store/useOrdersStore';
+import { sellerById } from '@/lib/sellers';
 import { cn } from '@/lib/utils';
 
 type Lang = 'ar' | 'fr' | 'en';
@@ -17,6 +18,7 @@ type Row = {
   status: OrderStatus;
   date: string;
   live?: boolean;
+  sellerName?: string;
 };
 
 const DEMO_ORDERS: Row[] = [
@@ -166,6 +168,7 @@ export default function AdminOrdersPage() {
       status: order.status,
       date: fmtDate(order.createdAt),
       live: true,
+      sellerName: sellerById(order.sellerId)?.name,
     }));
     const dbIds = new Set(dbOrders.map((o) => o.id));
     const localRows: Row[] = storeOrders
@@ -178,6 +181,7 @@ export default function AdminOrdersPage() {
         status: order.status,
         date: fmtDate(order.createdAt),
         live: true,
+        sellerName: sellerById(order.sellerId)?.name,
       }));
     return [...dbRows, ...localRows, ...DEMO_ORDERS];
   }, [storeOrders, dbOrders]);
@@ -332,7 +336,14 @@ export default function AdminOrdersPage() {
                       </span>
                     )}
                   </td>
-                  <td className={cn('px-5 py-3.5 font-medium text-neutral-800', isRTL && 'font-arabic')}>{row.customer}</td>
+                  <td className={cn('px-5 py-3.5 font-medium text-neutral-800', isRTL && 'font-arabic')}>
+                    {row.customer}
+                    {row.sellerName && (
+                      <span className="mt-0.5 block text-[11px] font-semibold text-primary-700">
+                        {row.sellerName}
+                      </span>
+                    )}
+                  </td>
                   <td className={cn('hidden px-5 py-3.5 text-neutral-600 sm:table-cell', isRTL && 'font-arabic')}>{row.wilaya}</td>
                   <td className="hidden px-5 py-3.5 text-neutral-500 md:table-cell">{row.date}</td>
                   <td className="px-5 py-3.5 font-semibold text-neutral-900">{dzd(row.total)}</td>

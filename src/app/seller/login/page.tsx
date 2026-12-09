@@ -10,12 +10,17 @@ import { setRoleCookie } from '@/lib/roleGate';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { cn } from '@/lib/utils';
 
-const SELLER_EMAIL = 'seller@elbasni.dz';
+/**
+ * Seller sign-in — email + personal code. The code is checked per seller
+ * (SELLER_PROFILES in src/lib/sellers.ts: WSM Shop, Chakib Shop, Aymen Shop),
+ * which signs you in as that SELLER with his own category.
+ */
 
 const TEXT = {
   ar: {
     title: 'دخول البائع',
-    subtitle: 'أدخل رمز البائع للوصول إلى لوحة البائع الخاصة بك في البسني.',
+    subtitle: 'أدخل بريدك الإلكتروني ورمز البائع الخاص بك للوصول إلى لوحتك.',
+    emailLabel: 'البريد الإلكتروني',
     label: 'رمز البائع',
     button: 'فتح لوحة البائع',
     checking: 'جاري التحقق…',
@@ -24,7 +29,8 @@ const TEXT = {
   },
   fr: {
     title: 'Connexion vendeur',
-    subtitle: 'Entrez votre code vendeur pour ouvrir votre espace Elbasni.',
+    subtitle: 'Entrez votre e-mail et votre code vendeur pour ouvrir votre espace.',
+    emailLabel: 'E-mail',
     label: 'Code vendeur',
     button: 'Ouvrir mon espace',
     checking: 'Vérification…',
@@ -33,7 +39,8 @@ const TEXT = {
   },
   en: {
     title: 'Seller sign in',
-    subtitle: 'Enter your seller code to open your Elbasni seller panel.',
+    subtitle: 'Enter your email and your seller code to open your panel.',
+    emailLabel: 'Email',
     label: 'Seller code',
     button: 'Open seller panel',
     checking: 'Checking…',
@@ -43,15 +50,16 @@ const TEXT = {
 } as const;
 
 /**
- * Small seller sign-in — a single code field. The code is checked against
- * SELLER_CODE in .env (default "24") by the NextAuth credentials provider
- * in src/lib/auth.ts, which signs you in as the built-in SELLER user.
+ * Seller sign-in — email + personal code (see SELLER_PROFILES in
+ * src/lib/sellers.ts). The matching profile signs you in as that SELLER,
+ * scoped to his own category and orders.
  */
 export default function SellerLoginPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const { language } = useLanguageStore();
   const [mounted, setMounted] = useState(false);
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -79,7 +87,7 @@ export default function SellerLoginPage() {
 
     try {
       const result = await signIn('credentials', {
-        email: SELLER_EMAIL,
+        email: email.trim().toLowerCase(),
         password: code.trim(),
         redirect: false,
       });
@@ -148,6 +156,29 @@ export default function SellerLoginPage() {
           )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div>
+              <label
+                htmlFor="seller-email"
+                className={cn('mb-2 block text-sm font-medium text-neutral-300', isRTL && 'font-arabic')}
+              >
+                {t.emailLabel}
+              </label>
+              <input
+                id="seller-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (error) setError('');
+                }}
+                placeholder="seller@elbasni.dz"
+                disabled={isLoading}
+                dir="ltr"
+                className="w-full rounded-2xl border border-neutral-700 bg-neutral-950 px-4 py-3.5 text-white placeholder:text-neutral-600 transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 disabled:opacity-60"
+              />
+            </div>
             <div>
               <label
                 htmlFor="seller-code"

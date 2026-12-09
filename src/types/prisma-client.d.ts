@@ -188,6 +188,8 @@ type Order = {
   itemsJson: any
   customerEmail: string | null
   cancelTokenHash: string | null
+  sellerId: string | null
+  categorySlug: string | null
   notes: string | null
   createdAt: Date
   updatedAt: Date

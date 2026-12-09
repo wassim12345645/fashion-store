@@ -4,6 +4,7 @@ import GoogleProvider from 'next-auth/providers/google'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import prisma from './prisma'
+import { SELLER_PROFILES, sellerCodeOf } from './sellers'
 
 export const authOptions: NextAuthOptions = {
   // Prisma adapter only when a database is configured — otherwise JWT-only
@@ -56,19 +57,23 @@ export const authOptions: NextAuthOptions = {
           }
         }
 
-        // Built-in shop seller — same idea via SELLER_CODE in .env.
-        const sellerEmail = (process.env.SELLER_EMAIL || 'seller@elbasni.dz').toLowerCase()
-        const sellerCode = process.env.SELLER_CODE || '24'
-
-        if (
-          credentials.email.toLowerCase() === sellerEmail &&
-          credentials.password === sellerCode
-        ) {
-          return {
-            id: 'elbasni-seller',
-            email: sellerEmail,
-            name: 'Elbasni Seller',
-            role: 'SELLER',
+        // Built-in sellers — each seller has his own sign-in code (env-driven
+        // per seller, see SELLER_PROFILES) and his own category. The WSM Shop
+        // profile keeps the legacy SELLER_EMAIL mailbox + SELLER_CODE.
+        const loginEmail = credentials.email.toLowerCase()
+        for (const profile of SELLER_PROFILES) {
+          const profileEmail = (
+            profile.id === 'wsm' ? process.env.SELLER_EMAIL || profile.email : profile.email
+          ).toLowerCase()
+          if (loginEmail === profileEmail && credentials.password === sellerCodeOf(profile)) {
+            return {
+              id: `elbasni-seller-${profile.id}`,
+              email: profileEmail,
+              name: profile.name,
+              role: 'SELLER',
+              sellerId: profile.id,
+              categorySlug: profile.categorySlug,
+            }
           }
         }
 
@@ -106,6 +111,8 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id
         token.role = (user as any).role
+        token.sellerId = (user as any).sellerId
+        token.categorySlug = (user as any).categorySlug
       }
       if (trigger === 'update' && session) {
         token.name = session.name
@@ -117,6 +124,8 @@ export const authOptions: NextAuthOptions = {
       if (token) {
         session.user.id = token.id as string
         session.user.role = (token.role as string) || 'USER'
+        session.user.sellerId = token.sellerId
+        session.user.categorySlug = token.categorySlug
         // Fallbacks so Google customers always have an identity in the UI
         if (!session.user.name && token.name) session.user.name = token.name
       }
@@ -160,11 +169,15 @@ declare module 'next-auth' {
       name?: string | null
       image?: string | null
       role: string
+      sellerId?: string
+      categorySlug?: string
     }
   }
 
   interface User {
     role: string
+    sellerId?: string
+    categorySlug?: string
   }
 }
 
@@ -172,5 +185,7 @@ declare module 'next-auth/jwt' {
   interface JWT {
     id: string
     role: string
+    sellerId?: string
+    categorySlug?: string
   }
 }

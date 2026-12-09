@@ -9,6 +9,8 @@ export interface OrderLine {
   color: string;
   quantity: number;
   price: number;
+  /** Product category slug — attributes the line (and its seller). */
+  categorySlug?: string;
 }
 
 export interface PlacedOrder {
@@ -30,6 +32,8 @@ export interface PlacedOrder {
   status: OrderStatus;
   /** Raw cancel token — client-only (email link + website cancel). The DB stores only its sha256 hash. */
   cancelToken?: string;
+  sellerId?: string;
+  categorySlug?: string;
 }
 
 interface OrdersState {

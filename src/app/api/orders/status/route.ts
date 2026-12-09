@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
 import { setOrderStatusDb, LOCAL_STATUS_TO_DB } from '@/lib/orders';
 import type { OrderStatus } from '@/store/useOrdersStore';
 
@@ -20,6 +21,14 @@ export async function POST(req: NextRequest) {
     const status = body?.status as OrderStatus | undefined;
     if (!id || !status || !(status in LOCAL_STATUS_TO_DB)) {
       return NextResponse.json({ ok: false, error: 'invalid' }, { status: 400 });
+    }
+    // Sellers may only move their OWN orders (admins move any order).
+    if (role === 'SELLER') {
+      const mine = (session?.user as { sellerId?: string } | undefined)?.sellerId;
+      const row = await prisma.order.findUnique({ where: { id }, select: { sellerId: true } });
+      if (!row || row.sellerId !== mine) {
+        return NextResponse.json({ ok: false, error: 'forbidden' }, { status: 403 });
+      }
     }
     try {
       await setOrderStatusDb(id, status);

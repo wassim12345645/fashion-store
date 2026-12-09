@@ -4,11 +4,14 @@ import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
-import { Banknote, Loader2, LogOut, Package, ShoppingBag, Store, Truck } from 'lucide-react';
+import { Banknote, Check, Loader2, LogOut, Package, Pencil, ShoppingBag, Store, Truck, X } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { clearRoleCookie } from '@/lib/roleGate';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { useOrdersStore, type OrderStatus, type PlacedOrder } from '@/store/useOrdersStore';
+import { useCategoriesStore } from '@/store/useCategoriesStore';
+import { sellerById } from '@/lib/sellers';
+import { collectionName } from '@/data/collections';
 import productService from '@/services/productService';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +31,20 @@ const TEXT = {
     items: 'المنتجات',
     total: 'المجموع',
     status: 'الحالة',
-    emptyOrders: 'لا توجد طلبات بعد.',
+    emptyOrders: 'لا توجد طلبات في تصنيفك بعد.',
+    myCategory: 'تصنيفي',
+    editCategory: 'تعديل التصنيف',
+    save: 'حفظ',
+    cancel: 'إلغاء',
+    saved: 'تم الحفظ',
+    nameAr: 'الاسم (عربي)',
+    nameFr: 'الاسم (فرنسي)',
+    nameEn: 'الاسم (إنجليزي)',
+    descAr: 'الوصف (عربي)',
+    descFr: 'الوصف (فرنسي)',
+    descEn: 'الوصف (إنجليزي)',
+    imageUrl: 'رابط الصورة',
+    productsUnit: 'منتج',
     statuses: { pending: 'في الانتظار', confirmed: 'مؤكد', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' },
   },
   fr: {
@@ -46,7 +62,20 @@ const TEXT = {
     items: 'Articles',
     total: 'Total',
     status: 'Statut',
-    emptyOrders: 'Aucune commande pour le moment.',
+    emptyOrders: 'Aucune commande dans votre catégorie pour le moment.',
+    myCategory: 'Ma catégorie',
+    editCategory: 'Modifier la catégorie',
+    save: 'Enregistrer',
+    cancel: 'Annuler',
+    saved: 'Enregistré',
+    nameAr: 'Nom (arabe)',
+    nameFr: 'Nom (français)',
+    nameEn: 'Nom (anglais)',
+    descAr: 'Description (arabe)',
+    descFr: 'Description (français)',
+    descEn: 'Description (anglais)',
+    imageUrl: 'URL de l\'image',
+    productsUnit: 'produits',
     statuses: { pending: 'En attente', confirmed: 'Confirmée', shipped: 'Expédiée', delivered: 'Livrée', cancelled: 'Annulée' },
   },
   en: {
@@ -64,7 +93,20 @@ const TEXT = {
     items: 'Items',
     total: 'Total',
     status: 'Status',
-    emptyOrders: 'No orders yet.',
+    emptyOrders: 'No orders in your category yet.',
+    myCategory: 'My category',
+    editCategory: 'Edit category',
+    save: 'Save',
+    cancel: 'Cancel',
+    saved: 'Saved',
+    nameAr: 'Name (Arabic)',
+    nameFr: 'Name (French)',
+    nameEn: 'Name (English)',
+    descAr: 'Description (Arabic)',
+    descFr: 'Description (French)',
+    descEn: 'Description (English)',
+    imageUrl: 'Image URL',
+    productsUnit: 'products',
     statuses: { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' },
   },
 } as const;
@@ -79,15 +121,21 @@ const STATUS_BADGES: Record<OrderStatus, string> = {
 
 const STATUS_OPTIONS: OrderStatus[] = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 
-/** Seller home — guarded to SELLER (or ADMIN) sessions. Real orders + stats. */
+/** Seller home — guarded to SELLER (or ADMIN) sessions. Each seller sees and
+ *  manages only his own category's orders and confirms their delivery. */
 export default function SellerPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const { language } = useLanguageStore();
   const localOrders = useOrdersStore((s) => s.orders);
   const updateOrderStatus = useOrdersStore((s) => s.updateOrderStatus);
+  const collections = useCategoriesStore((s) => s.collections);
+  const updateCollection = useCategoriesStore((s) => s.updateCollection);
   const [mounted, setMounted] = useState(false);
   const [dbOrders, setDbOrders] = useState<PlacedOrder[]>([]);
+  const [editingCategory, setEditingCategory] = useState(false);
+  const [catForm, setCatForm] = useState({ nameAr: '', nameFr: '', nameEn: '', descAr: '', descFr: '', descEn: '', image: '' });
+  const [justSaved, setJustSaved] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -95,6 +143,7 @@ export default function SellerPage() {
 
   const role = session?.user?.role;
   const isSeller = status === 'authenticated' && (role === 'SELLER' || role === 'ADMIN');
+  const profile = sellerById(session?.user?.sellerId);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -127,6 +176,19 @@ export default function SellerPage() {
   const t = TEXT[currentLanguage];
   const isRTL = currentLanguage === 'ar';
 
+  // Sellers only see their own category's orders; admins see everything.
+  const myOrders = useMemo(() => {
+    if (!profile) return merged;
+    return merged.filter(
+      (o) =>
+        o.sellerId === profile.id ||
+        o.categorySlug === profile.categorySlug ||
+        o.items.some((i) => i.categorySlug === profile.categorySlug)
+    );
+  }, [merged, profile]);
+
+  const myCategory = profile ? collections.find((c) => c.slug === profile.categorySlug) : undefined;
+
   const setStatus = (id: string, next: OrderStatus) => {
     updateOrderStatus(id, next);
     setDbOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: next } : o)));
@@ -146,11 +208,12 @@ export default function SellerPage() {
     );
   }
 
-  const publishedCount = productService
-    .getMockProducts()
-    .products.filter((p) => p.details.status === 'active').length;
-  const toFulfil = merged.filter((o) => o.status === 'pending' || o.status === 'confirmed').length;
-  const revenue = merged.filter((o) => o.status !== 'cancelled').reduce((sum, o) => sum + o.total, 0);
+  const allPublished = productService.getMockProducts().products.filter((p) => p.details.status === 'active');
+  const publishedCount = profile
+    ? allPublished.filter((p) => p.category_id === profile.categorySlug).length
+    : allPublished.length;
+  const toFulfil = myOrders.filter((o) => o.status === 'pending' || o.status === 'confirmed').length;
+  const revenue = myOrders.filter((o) => o.status !== 'cancelled').reduce((sum, o) => sum + o.total, 0);
 
   const stats: Array<{ label: string; value: string; icon: ComponentType<{ className?: string }> }> = [
     { label: t.products, value: String(publishedCount), icon: Package },
@@ -163,6 +226,36 @@ export default function SellerPage() {
     signOut({ callbackUrl: '/welcome' });
   };
 
+  const startEditCategory = () => {
+    if (!myCategory) return;
+    setCatForm({
+      nameAr: myCategory.name.ar,
+      nameFr: myCategory.name.fr,
+      nameEn: myCategory.name.en,
+      descAr: myCategory.description.ar,
+      descFr: myCategory.description.fr,
+      descEn: myCategory.description.en,
+      image: myCategory.image,
+    });
+    setEditingCategory(true);
+  };
+
+  const saveCategory = () => {
+    if (!myCategory) return;
+    updateCollection(myCategory.slug, {
+      name: { ar: catForm.nameAr.trim(), fr: catForm.nameFr.trim(), en: catForm.nameEn.trim() },
+      description: { ar: catForm.descAr.trim(), fr: catForm.descFr.trim(), en: catForm.descEn.trim() },
+      image: catForm.image.trim() || myCategory.image,
+    });
+    setEditingCategory(false);
+    setJustSaved(true);
+    window.setTimeout(() => setJustSaved(false), 1600);
+  };
+
+  const catInputClass =
+    'w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-900 outline-none transition-all placeholder:text-neutral-400 focus:border-primary-500 focus:bg-white focus:ring-2 focus:ring-primary-500/20';
+  const catLabelClass = 'mb-1.5 block text-xs font-semibold text-neutral-500';
+
   return (
     <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-neutral-100">
       <header className="border-b border-white/10 bg-neutral-950 text-white">
@@ -174,7 +267,7 @@ export default function SellerPage() {
                 {isRTL ? 'البسني' : 'Elbasni'}
               </span>
               <span className="block text-[11px] font-medium uppercase tracking-widest text-primary-400">
-                {t.title}
+                {profile ? profile.name : t.title}
               </span>
             </span>
           </Link>
@@ -190,9 +283,25 @@ export default function SellerPage() {
       </header>
 
       <div className="container-custom space-y-8 py-10">
-        <div className="animate-fade-up">
-          <h1 className={cn('font-display text-3xl font-bold text-neutral-900', isRTL && 'font-arabic')}>{t.title}</h1>
-          <p className={cn('mt-1 text-sm text-neutral-500', isRTL && 'font-arabic')}>{t.subtitle}</p>
+        <div className="animate-fade-up flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className={cn('font-display text-3xl font-bold text-neutral-900', isRTL && 'font-arabic')}>{t.title}</h1>
+            <p className={cn('mt-1 text-sm text-neutral-500', isRTL && 'font-arabic')}>
+              {t.subtitle}
+              {profile && myCategory ? ` — ${profile.name} · ${collectionName(myCategory, currentLanguage)}` : ''}
+            </p>
+          </div>
+          <span
+            aria-live="polite"
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-opacity',
+              justSaved ? 'opacity-100' : 'opacity-0',
+              isRTL && 'font-arabic'
+            )}
+          >
+            <Check className="h-3.5 w-3.5" />
+            {t.saved}
+          </span>
         </div>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
@@ -216,6 +325,116 @@ export default function SellerPage() {
           })}
         </div>
 
+        {/* My category — the seller manages his own category */}
+        {profile && myCategory && (
+          <section
+            className="animate-fade-up rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-sm"
+            style={{ animationDelay: '200ms' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className={cn('font-display text-lg font-semibold text-neutral-900', isRTL && 'font-arabic')}>
+                {t.myCategory}
+              </h2>
+              {!editingCategory && (
+                <button
+                  type="button"
+                  onClick={startEditCategory}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50',
+                    isRTL && 'font-arabic'
+                  )}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  {t.editCategory}
+                </button>
+              )}
+            </div>
+
+            <div className="mt-4 flex items-start gap-4">
+              <img
+                src={myCategory.image}
+                alt={collectionName(myCategory, currentLanguage)}
+                className="h-20 w-20 shrink-0 rounded-2xl object-cover"
+              />
+              <div className="min-w-0">
+                <p className={cn('font-display text-base font-bold text-neutral-900', isRTL && 'font-arabic')}>
+                  {collectionName(myCategory, currentLanguage)}
+                </p>
+                <p dir="ltr" className="mt-0.5 font-mono text-xs text-neutral-400">
+                  {myCategory.slug}
+                </p>
+                <p className={cn('mt-1 text-sm text-neutral-500', isRTL && 'font-arabic')}>
+                  {(myCategory.description[currentLanguage] || myCategory.description.en || '').trim()}
+                </p>
+                <p className={cn('mt-1 text-xs font-semibold text-primary-700', isRTL && 'font-arabic')}>
+                  {(productService.countByCollection(myCategory.slug) ?? 0).toLocaleString('fr-DZ')} {t.productsUnit}
+                </p>
+              </div>
+            </div>
+
+            {editingCategory && (
+              <div className="mt-5 rounded-xl border border-primary-200 bg-primary-50/40 p-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {(
+                    [
+                      ['nameAr', t.nameAr, true],
+                      ['nameFr', t.nameFr, false],
+                      ['nameEn', t.nameEn, false],
+                      ['descAr', t.descAr, true],
+                      ['descFr', t.descFr, false],
+                      ['descEn', t.descEn, false],
+                    ] as const
+                  ).map(([field, label, arabic]) => (
+                    <label key={field} className="block">
+                      <span className={cn(catLabelClass, isRTL && 'font-arabic')}>{label}</span>
+                      <input
+                        type="text"
+                        value={catForm[field]}
+                        onChange={(e) => setCatForm((prev) => ({ ...prev, [field]: e.target.value }))}
+                        className={cn(catInputClass, arabic && 'font-arabic')}
+                      />
+                    </label>
+                  ))}
+                  <label className="block sm:col-span-2 lg:col-span-3">
+                    <span className={cn(catLabelClass, isRTL && 'font-arabic')}>{t.imageUrl}</span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={catForm.image}
+                      onChange={(e) => setCatForm((prev) => ({ ...prev, image: e.target.value }))}
+                      className={catInputClass}
+                    />
+                  </label>
+                </div>
+                <div className="mt-4 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={saveCategory}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-xl bg-primary-500 px-4 py-2 text-sm font-bold text-neutral-950 shadow-md shadow-primary-500/25 transition-all hover:bg-primary-400',
+                      isRTL && 'font-arabic'
+                    )}
+                  >
+                    <Check className="h-4 w-4" />
+                    {t.save}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingCategory(false)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-600 transition-colors hover:bg-neutral-50',
+                      isRTL && 'font-arabic'
+                    )}
+                  >
+                    <X className="h-4 w-4" />
+                    {t.cancel}
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Orders — seller updates status (delivered = goods reached customer) */}
         <section
           className="animate-fade-up overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-sm"
@@ -238,7 +457,7 @@ export default function SellerPage() {
             </Link>
           </div>
 
-          {merged.length === 0 ? (
+          {myOrders.length === 0 ? (
             <p className={cn('px-6 py-12 text-center text-sm text-neutral-500', isRTL && 'font-arabic')}>
               {t.emptyOrders}
             </p>
@@ -256,7 +475,7 @@ export default function SellerPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {merged.map((order) => (
+                  {myOrders.map((order) => (
                     <tr key={order.id} className="border-b border-neutral-50 transition-colors last:border-0 hover:bg-neutral-50">
                       <td className="px-6 py-3.5 font-mono text-xs font-medium text-neutral-500">{order.id}</td>
                       <td className="px-6 py-3.5">

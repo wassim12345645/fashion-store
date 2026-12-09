@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { sha256, wilayaEnumFromCode, toPlacedOrder } from '@/lib/orders';
+import { findSellerByCategory } from '@/lib/sellers';
 import type { PlacedOrder } from '@/store/useOrdersStore';
 
 /**
@@ -18,7 +19,9 @@ export async function GET() {
     if (role !== 'ADMIN' && role !== 'SELLER') {
       return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
     }
+    const sellerId = (session?.user as { sellerId?: string } | undefined)?.sellerId;
     const rows = await prisma.order.findMany({
+      where: role === 'SELLER' ? { sellerId: sellerId || '__none__' } : {},
       orderBy: { createdAt: 'desc' },
       take: 200,
       include: { user: { select: { email: true } } },
@@ -67,6 +70,8 @@ export async function POST(req: NextRequest) {
           itemsJson: order.items,
           customerEmail: email,
           cancelTokenHash: order.cancelToken ? sha256(order.cancelToken) : null,
+          sellerId: findSellerByCategory(order.items[0]?.categorySlug)?.id || null,
+          categorySlug: order.items[0]?.categorySlug || null,
         },
       });
     } catch (err) {
