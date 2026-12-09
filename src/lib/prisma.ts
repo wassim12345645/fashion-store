@@ -16,8 +16,12 @@ function createPrismaClient(): PrismaClient {
       log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
     })
   } catch (error) {
-    // Prisma client not generated yet - return mock client for development
-    console.warn('Prisma client not generated, using mock client')
+    // Client init failed (not generated, engine missing, bad adapter…) —
+    // log the real cause, then fall back to the mock for dev without a DB.
+    console.warn(
+      'Prisma client init failed, using mock client:',
+      error instanceof Error ? error.message : error
+    )
     return {} as PrismaClient
   }
 }
