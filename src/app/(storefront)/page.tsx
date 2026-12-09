@@ -28,7 +28,7 @@ export default function HomePage() {
   /**
    * Entry flow: a first-time visitor lands on the intro screen (brand +
    * concept + button), continues to /welcome to pick admin / seller /
-   * customer / guest, and only then reaches the shop. Returning visitors
+   * customer, and only then reaches the shop. Returning visitors
    * are recognised by the elbasni_role cookie, or by an active session
    * (e.g. after Google sign-in), and skip straight to the shop.
    */

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { signOut, useSession } from 'next-auth/react';
-import { ArrowRight, Eye, ShieldCheck, Store, User } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Store, User } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { setRoleCookie, type ShopRole } from '@/lib/roleGate';
 import { useLanguageStore } from '@/store/useLanguageStore';
@@ -20,9 +20,6 @@ const TEXT = {
     sellerDesc: 'لوحة البائع ومنتجاتك — يحتاج رمز الدخول',
     customer: 'زبون',
     customerDesc: 'سجّل الدخول بحسابك للطلب عبر الواتساب ومتابعة طلباتك',
-    guest: 'ضيف — اختبار',
-    guestDesc: 'تصفّح وجرّب المتجر كاملاً، بدون حساب وبدون رمز',
-    badge: 'بدون تسجيل',
   },
   fr: {
     title: 'Bienvenue chez Elbasni',
@@ -33,9 +30,6 @@ const TEXT = {
     sellerDesc: 'Votre espace vendeur et vos produits — code requis',
     customer: 'Client',
     customerDesc: 'Connectez-vous pour commander via WhatsApp et suivre vos commandes',
-    guest: 'Invité — test',
-    guestDesc: 'Parcourez et testez toute la boutique, sans compte ni code',
-    badge: 'Sans inscription',
   },
   en: {
     title: 'Welcome to Elbasni',
@@ -46,17 +40,14 @@ const TEXT = {
     sellerDesc: 'Your seller panel and products — access code required',
     customer: 'Customer',
     customerDesc: 'Sign in to your account to order and track your orders',
-    guest: 'Guest — test',
-    guestDesc: 'Browse and try the whole shop, no account and no code',
-    badge: 'No sign-up',
   },
 } as const;
 
 /**
  * The front door of the shop: pick a role first.
  * Admin → /admin/login (code), Seller → /seller/login (code),
- * Customer → account sign-in (Google test), Guest → straight into
- * the shop, no Gmail and no code (just a cookie remembering the choice).
+ * Customer → account sign-in, then the shop. (The former guest test
+ * entry was removed — every visitor picks a real role.)
  */
 export default function WelcomePage() {
   const router = useRouter();
@@ -91,8 +82,6 @@ export default function WelcomePage() {
         }
         router.push('/auth/signin');
       }
-    } else {
-      router.push('/');
     }
   };
 
@@ -100,7 +89,6 @@ export default function WelcomePage() {
     { role: 'admin' as ShopRole, icon: ShieldCheck, title: t.admin, desc: t.adminDesc },
     { role: 'seller' as ShopRole, icon: Store, title: t.seller, desc: t.sellerDesc },
     { role: 'customer' as ShopRole, icon: User, title: t.customer, desc: t.customerDesc },
-    { role: 'guest' as ShopRole, icon: Eye, title: t.guest, desc: t.guestDesc, badge: t.badge },
   ];
 
   return (
@@ -113,7 +101,7 @@ export default function WelcomePage() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(198,242,60,0.13)_0%,transparent_55%)]"
       />
 
-      <div className="relative w-full max-w-2xl animate-fade-up">
+      <div className="relative w-full max-w-4xl animate-fade-up">
         <div className="text-center">
           <Link href="/intro" aria-label="Elbasni" className="group inline-block">
             <BrandMark className="mx-auto h-16 w-16 transition-transform duration-300 group-hover:scale-105" />
@@ -129,7 +117,7 @@ export default function WelcomePage() {
           <p className={cn('mt-3 text-sm text-neutral-400 sm:text-base', isRTL && 'font-arabic')}>{t.subtitle}</p>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((card, index) => {
             const Icon = card.icon;
             return (
@@ -141,16 +129,6 @@ export default function WelcomePage() {
                 className="group relative animate-fade-up rounded-3xl border border-white/10 bg-white/5 p-6 text-start transition-all duration-300 hover:-translate-y-1 hover:border-primary-500/60 hover:bg-white/10 hover:shadow-2xl hover:shadow-primary-500/10 focus:outline-none focus:ring-2 focus:ring-primary-500/60"
                 style={{ animationDelay: `${index * 90}ms` }}
               >
-                {'badge' in card && card.badge && (
-                  <span
-                    className={cn(
-                      'absolute end-4 top-4 rounded-full bg-primary-500 px-2.5 py-1 text-[10px] font-bold text-neutral-950',
-                      isRTL && 'font-arabic'
-                    )}
-                  >
-                    {card.badge}
-                  </span>
-                )}
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-500/15 text-primary-400 transition-colors group-hover:bg-primary-500 group-hover:text-neutral-950">
                   <Icon className="h-6 w-6" />
                 </span>

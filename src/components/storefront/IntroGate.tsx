@@ -67,8 +67,8 @@ const WHATSAPP_URL = 'https://wa.me/213793538952';
 /**
  * First screen of the shop, shown before the role gate: its own slim header
  * (brand + language switcher), the Elbasni concept pitch with real product
- * photos, a single call-to-action to /welcome (admin / seller / customer /
- * guest), and a footer with phone numbers + WhatsApp.
+ * photos, a single call-to-action to /welcome (admin / seller / customer),
+ * and a footer with phone numbers + WhatsApp.
  */
 export function IntroGate() {
   const router = useRouter();

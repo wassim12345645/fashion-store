@@ -1,8 +1,8 @@
 /**
  * Entry flow — a first-time visitor first sees the intro screen on `/`
  * (brand + concept + button, see IntroGate), then continues to /welcome
- * to pick how to identify: admin (code), seller (code), customer
- * (account), or guest (no account / no code, just to test the shop).
+ * to pick how to identify: admin (code), seller (code), or customer
+ * (account).
  *
  * The choice is remembered in a plain cookie so returning visitors land
  * straight in the shop. Real security still comes from the NextAuth
@@ -11,7 +11,7 @@
  */
 export const ROLE_COOKIE = 'elbasni_role';
 
-export type ShopRole = 'admin' | 'seller' | 'customer' | 'guest';
+export type ShopRole = 'admin' | 'seller' | 'customer';
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 
@@ -24,7 +24,13 @@ export function clearRoleCookie() {
 }
 
 export function hasRoleCookie(): boolean {
-  return document.cookie
+  const part = document.cookie
     .split(';')
-    .some((part) => part.trim().startsWith(`${ROLE_COOKIE}=`));
+    .map((p) => p.trim())
+    .find((p) => p.startsWith(`${ROLE_COOKIE}=`));
+  if (!part) return false;
+  // Legacy 'guest' cookies no longer identify anyone — the guest test
+  // entry was removed; visitors must pick a real role at /welcome.
+  const value = part.slice(ROLE_COOKIE.length + 1);
+  return value === 'admin' || value === 'seller' || value === 'customer';
 }
