@@ -111,8 +111,8 @@ export default function WelcomePage() {
         <span className={cn('mt-1.5 block text-base leading-relaxed text-neutral-400', isRTL && 'font-arabic')}>
           {card.desc}
         </span>
-        <span className="mt-4 block text-primary-400 transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
-          <ArrowRight className="h-5 w-5 rtl:-scale-x-100" />
+        <span className="mt-4 block text-center text-primary-400 transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
+          <ArrowRight className="mx-auto h-5 w-5 rtl:-scale-x-100" />
         </span>
       </button>
     );
