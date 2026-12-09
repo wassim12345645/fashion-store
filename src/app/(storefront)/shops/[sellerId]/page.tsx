@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLanguageStore } from '@/store/useLanguageStore';
-import { sellerById, sellerIdForProduct } from '@/lib/sellers';
+import { sellerById, sellerIdOfProduct } from '@/lib/sellers';
 import { useShopsStore } from '@/store/useShopsStore';
 import productService from '@/services/productService';
 import { ProductGrid } from '@/components/storefront/ProductGrid';
@@ -34,7 +34,7 @@ export default function ShopPage({ params }: ShopPageProps) {
     () =>
       productService
         .getMockProducts()
-        .products.filter((p) => sellerIdForProduct(p.id) === params.sellerId),
+        .products.filter((p) => sellerIdOfProduct(p) === params.sellerId),
     [params.sellerId]
   );
 

@@ -9,7 +9,7 @@ import { getDictionary } from '@/dictionaries';
 import { collectionName, collectionDescription } from '@/data/collections';
 import { useCategoriesStore } from '@/store/useCategoriesStore';
 import { useShopsStore } from '@/store/useShopsStore';
-import { SELLER_PROFILES, sellerIdForProduct } from '@/lib/sellers';
+import { SELLER_PROFILES, sellerIdOfProduct } from '@/lib/sellers';
 import productService from '@/services/productService';
 
 export default function CategoriesPage() {
@@ -43,7 +43,7 @@ export default function CategoriesPage() {
   // Each shop = one seller with his own mixed catalog (joggers, jackets, …)
   const allProducts = productService.getMockProducts().products;
   const shops = SELLER_PROFILES.map((seller) => {
-    const products = allProducts.filter((p) => sellerIdForProduct(p.id) === seller.id);
+    const products = allProducts.filter((p) => sellerIdOfProduct(p) === seller.id);
     return {
       seller,
       displayName: branding[seller.id]?.displayName?.trim() || seller.name,

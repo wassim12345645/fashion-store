@@ -61,6 +61,9 @@ const TEXT = {
     category: 'التصنيف',
     price: 'السعر (د.ج) *',
     image: 'رابط الصورة',
+    uploadLabel: 'صور المنتج',
+    uploadHint: 'اختر حتى 4 صور — تُرفع مباشرة من جهازك',
+    addPhotos: 'رفع صور',
     sizes: 'المقاسات',
     colors: 'الألوان',
     nameRequired: 'اسم المنتج مطلوب.',
@@ -107,6 +110,9 @@ const TEXT = {
     category: 'Catégorie',
     price: 'Prix (DZD) *',
     image: 'URL de l\'image',
+    uploadLabel: 'Photos du produit',
+    uploadHint: 'Jusqu\'à 4 photos — envoyées directement depuis votre appareil',
+    addPhotos: 'Ajouter des photos',
     sizes: 'Tailles',
     colors: 'Couleurs',
     nameRequired: 'Le nom du produit est requis.',
@@ -153,6 +159,9 @@ const TEXT = {
     category: 'Category',
     price: 'Price (DZD) *',
     image: 'Image URL',
+    uploadLabel: 'Product photos',
+    uploadHint: 'Pick up to 4 photos — uploaded directly from your device',
+    addPhotos: 'Upload photos',
     sizes: 'Sizes',
     colors: 'Colors',
     nameRequired: 'The product name is required.',
@@ -186,19 +195,50 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, '');
 }
 
+/** Loads an image file, downscales it to ≤1200px and returns a JPEG data URL. */
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1200;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error('canvas unavailable'));
+        return;
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('image load failed'));
+    };
+    img.src = url;
+  });
+}
+
 interface ProductDraft {
   name: string;
   description: string;
   categorySlug: string;
   price: string;
-  image: string;
+  images: string[];
   sizes: string[];
   colors: string[];
   customColor: string;
 }
 
 const EMPTY_DRAFT: ProductDraft = {
-  name: '', description: '', categorySlug: 'hoodies', price: '', image: '',
+  name: '', description: '', categorySlug: 'hoodies', price: '', images: [],
   sizes: ['M'], colors: ['Black'], customColor: '',
 };
 
@@ -413,14 +453,15 @@ export default function SellerPage() {
         new_arrival: true,
         on_sale: false,
       },
-      images: [
-        {
-          id: 'img-0',
-          url: draft.image.trim() || '/images/photos/hoodie-020.jpg',
-          alt: draft.name.trim(),
-          position: 0,
-        },
-      ],
+      images: (draft.images.length
+        ? draft.images
+        : ['/images/photos/hoodie-020.jpg']
+      ).map((url, i) => ({
+        id: `img-${i}`,
+        url,
+        alt: draft.name.trim(),
+        position: i,
+      })),
       variants,
     };
   };
@@ -449,7 +490,7 @@ export default function SellerPage() {
       description: product.details.description_en || product.details.description || '',
       categorySlug: product.category_id || collections[0]?.slug || 'hoodies',
       price: String(product.variants[0]?.price ?? ''),
-      image: product.images[0]?.url || '',
+      images: product.images.map((im) => im.url),
       sizes: [...new Set(product.variants.map((v) => v.size))],
       colors: [...new Set(product.variants.map((v) => v.color))],
       customColor: '',
@@ -479,6 +520,23 @@ export default function SellerPage() {
       colors: d.colors.includes(c) ? d.colors : [...d.colors, c],
       customColor: '',
     }));
+  };
+
+  const onPickImages = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const room = Math.max(0, 4 - draft.images.length);
+    const picked = Array.from(files).slice(0, room);
+    const urls: string[] = [];
+    for (const f of picked) {
+      try {
+        urls.push(await fileToDataUrl(f));
+      } catch {
+        // skip unreadable file
+      }
+    }
+    if (urls.length) {
+      setDraft((d) => ({ ...d, images: [...d.images, ...urls].slice(0, 4) }));
+    }
   };
 
   const chipClass = (active: boolean) =>
@@ -511,10 +569,49 @@ export default function SellerPage() {
         <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.price}</span>
         <input type="number" min={1} value={draft.price} onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value }))} className={shopInputClass} />
       </label>
-      <label className="block">
-        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.image}</span>
-        <input type="text" dir="ltr" value={draft.image} onChange={(e) => setDraft((d) => ({ ...d, image: e.target.value }))} className={shopInputClass} />
-      </label>
+      <div className="sm:col-span-2 lg:col-span-3">
+        <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.uploadLabel}</span>
+        <label
+          htmlFor="seller-images"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void onPickImages(e.dataTransfer.files);
+          }}
+          className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 text-center transition-colors hover:border-primary-500 hover:bg-primary-50/50"
+        >
+          <span className={cn('text-sm font-semibold text-neutral-700', isRTL && 'font-arabic')}>{t.addPhotos}</span>
+          <span className={cn('text-xs text-neutral-400', isRTL && 'font-arabic')}>{t.uploadHint}</span>
+        </label>
+        <input
+          id="seller-images"
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            void onPickImages(e.target.files);
+            e.target.value = '';
+          }}
+        />
+        {draft.images.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-3">
+            {draft.images.map((src, i) => (
+              <span key={i} className="group relative h-20 w-20 overflow-hidden rounded-xl border border-neutral-200">
+                <img src={src} alt="" className="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  aria-label={t.cancel}
+                  onClick={() => setDraft((d) => ({ ...d, images: d.images.filter((_, j) => j !== i) }))}
+                  className="absolute end-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-xs font-bold text-white opacity-0 transition-opacity group-hover:opacity-100"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="sm:col-span-2 lg:col-span-3">
         <span className={cn(shopLabelClass, isRTL && 'font-arabic')}>{t.sizes}</span>
         <div className="flex flex-wrap gap-2">
