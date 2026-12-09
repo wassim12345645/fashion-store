@@ -8,3 +8,6 @@ coverage/
 *.log
 __*.html
 public/images/candidates/
+.vercel
+.env*
+env-files/

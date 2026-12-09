@@ -5,6 +5,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import prisma from './prisma'
 import { SELLER_PROFILES, sellerCodeOf } from './sellers'
+import { clearLoginFailures, isLoginLocked, recordLoginFailure } from './rateLimit'
 
 export const authOptions: NextAuthOptions = {
   // Prisma adapter only when a database is configured — otherwise JWT-only
@@ -39,6 +40,13 @@ export const authOptions: NextAuthOptions = {
           return null
         }
 
+        // Lockout: too many recent failures for this email — refuse even a
+        // correct password until the window passes (generic failure, so the
+        // lock state itself leaks nothing).
+        if (isLoginLocked(credentials.email)) {
+          return null
+        }
+
         // Built-in shop admin — env-driven so it works with or without the
         // database. Change ADMIN_CODE in .env (default "16") and
         // ADMIN_EMAIL for the sign-in mailbox.
@@ -49,6 +57,7 @@ export const authOptions: NextAuthOptions = {
           credentials.email.toLowerCase() === adminEmail &&
           credentials.password === adminCode
         ) {
+          clearLoginFailures(credentials.email)
           return {
             id: 'elbasni-admin',
             email: adminEmail,
@@ -66,6 +75,7 @@ export const authOptions: NextAuthOptions = {
             profile.id === 'wsm' ? process.env.SELLER_EMAIL || profile.email : profile.email
           ).toLowerCase()
           if (loginEmail === profileEmail && credentials.password === sellerCodeOf(profile)) {
+            clearLoginFailures(credentials.email)
             return {
               id: `elbasni-seller-${profile.id}`,
               email: profileEmail,
@@ -82,15 +92,18 @@ export const authOptions: NextAuthOptions = {
           })
 
           if (!user || !user.passwordHash) {
+            recordLoginFailure(credentials.email)
             return null
           }
 
           const isValid = await bcrypt.compare(credentials.password, user.passwordHash)
 
           if (!isValid) {
+            recordLoginFailure(credentials.email)
             return null
           }
 
+          clearLoginFailures(credentials.email)
           return {
             id: user.id,
             email: user.email,
@@ -153,7 +166,7 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: 'jwt',
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: 7 * 24 * 60 * 60, // 7 days
   },
   secret: process.env.NEXTAUTH_SECRET,
 }

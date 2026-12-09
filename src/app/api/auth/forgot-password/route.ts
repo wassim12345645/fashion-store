@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { sendPasswordResetEmail } from '@/lib/email';
+import { clientIp, rateLimit } from '@/lib/rateLimit';
 
 /**
  * POST { email }
@@ -14,7 +15,18 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => null);
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+
+    // Rate limits (per IP + per email) — response stays generic either way.
+    const ip = clientIp(req);
+    if (!rateLimit(`forgot-ip:${ip}`, 5, 60 * 60 * 1000).ok) {
+      console.warn('forgot-password rate-limited (ip)', ip);
+      return generic;
+    }
     if (!email || !/@/.test(email)) return generic;
+    if (!rateLimit(`forgot-email:${email}`, 3, 60 * 60 * 1000).ok) {
+      console.warn('forgot-password rate-limited (email)', email);
+      return generic;
+    }
 
     const user = await prisma.user.findUnique({ where: { email } });
     if (user) {
