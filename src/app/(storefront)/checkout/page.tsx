@@ -66,7 +66,7 @@ export default function CheckoutPage() {
             fullName: `${data.firstName} ${data.lastName}`.trim(),
             phone: data.phone,
             wilayaCode: data.wilaya,
-            commune: data.commune,
+            commune: getCommuneName(data.wilaya, data.commune, currentLanguage) || data.commune,
             address: data.address,
             deliveryNotes: data.deliveryNotes || undefined,
           },

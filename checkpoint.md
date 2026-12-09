@@ -30,6 +30,7 @@
 - **`/account/orders` 404** (linked from the order-confirmation screen): created the page backed by a new persisted `useOrdersStore`; checkout now saves each placed order.
 - **`/admin/orders`, `/admin/builder`, `/admin/shipping` all 404** (linked from the admin sidebar, never existed): created all three, fully wired (see Current Work).
 - **Order stored raw codes** (`commune: "1601"`): checkout now resolves display names via `getWilayaName` / `getCommuneName`.
+- **WhatsApp order message showed the commune code**: same fix applied to the `buildWhatsAppOrderUrl` call — message now reads e.g. `البلدية: الجزائر الوسطى`. Verified end-to-end: WhatsApp checkout generates a `wa.me/213793538952` link with the full formatted order; on this machine wa.me hands off to the WhatsApp desktop app (`whatsapp://send/...`). WhatsApp Web in the in-app browser is not logged in (QR), so the final Send press is the customer's.
 
 ## Pending Jobs
 - Configure Nodemailer/Gmail service for auth and transactional emails
