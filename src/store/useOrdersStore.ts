@@ -26,7 +26,9 @@ export interface PlacedOrder {
     phone: string;
     email?: string;
     wilaya: string;
+    wilayaCode?: string;
     commune: string;
+    communeCode?: string;
     address: string;
   };
   status: OrderStatus;

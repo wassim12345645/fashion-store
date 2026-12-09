@@ -11,15 +11,15 @@ import { useLanguageStore } from '@/store/useLanguageStore';
 import { cn } from '@/lib/utils';
 
 /**
- * Seller sign-in — email + personal code. The code is checked per seller
- * (SELLER_PROFILES in src/lib/sellers.ts: WSM Shop, Chakib Shop, Aymen Shop),
- * which signs you in as that SELLER with his own category.
+ * Seller sign-in — a single personal code field. The server resolves the
+ * seller by code (SELLER_PROFILES in src/lib/sellers.ts: WSM Shop, Chakib
+ * Shop, Aymen Shop), each scoped to his own shop and orders.
  */
 
 const TEXT = {
   ar: {
     title: 'دخول البائع',
-    subtitle: 'أدخل بريدك الإلكتروني ورمز البائع الخاص بك للوصول إلى لوحتك.',
+    subtitle: 'أدخل رمز البائع الخاص بك للوصول إلى لوحتك.',
     emailLabel: 'البريد الإلكتروني',
     label: 'رمز البائع',
     button: 'فتح لوحة البائع',
@@ -29,7 +29,7 @@ const TEXT = {
   },
   fr: {
     title: 'Connexion vendeur',
-    subtitle: 'Entrez votre e-mail et votre code vendeur pour ouvrir votre espace.',
+    subtitle: 'Entrez votre code vendeur pour ouvrir votre espace.',
     emailLabel: 'E-mail',
     label: 'Code vendeur',
     button: 'Ouvrir mon espace',
@@ -39,7 +39,7 @@ const TEXT = {
   },
   en: {
     title: 'Seller sign in',
-    subtitle: 'Enter your email and your seller code to open your panel.',
+    subtitle: 'Enter your seller code to open your panel.',
     emailLabel: 'Email',
     label: 'Seller code',
     button: 'Open seller panel',
@@ -50,16 +50,15 @@ const TEXT = {
 } as const;
 
 /**
- * Seller sign-in — email + personal code (see SELLER_PROFILES in
- * src/lib/sellers.ts). The matching profile signs you in as that SELLER,
- * scoped to his own category and orders.
+ * Seller sign-in — a single personal code field (see SELLER_PROFILES in
+ * src/lib/sellers.ts). The server resolves the seller by code and signs
+ * you in as that SELLER, scoped to his own shop and orders.
  */
 export default function SellerLoginPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const { language } = useLanguageStore();
   const [mounted, setMounted] = useState(false);
-  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -87,7 +86,7 @@ export default function SellerLoginPage() {
 
     try {
       const result = await signIn('credentials', {
-        email: email.trim().toLowerCase(),
+        email: '',
         password: code.trim(),
         redirect: false,
       });
@@ -156,29 +155,6 @@ export default function SellerLoginPage() {
           )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="seller-email"
-                className={cn('mb-2 block text-sm font-medium text-neutral-300', isRTL && 'font-arabic')}
-              >
-                {t.emailLabel}
-              </label>
-              <input
-                id="seller-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  if (error) setError('');
-                }}
-                placeholder="wsmshop@elbasni.dz"
-                disabled={isLoading}
-                dir="ltr"
-                className="w-full rounded-2xl border border-neutral-700 bg-neutral-950 px-4 py-3.5 text-white placeholder:text-neutral-600 transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 disabled:opacity-60"
-              />
-            </div>
             <div>
               <label
                 htmlFor="seller-code"

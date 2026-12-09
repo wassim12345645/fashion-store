@@ -6,6 +6,7 @@ import { PackageOpen, ArrowRight } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { useOrdersStore, PlacedOrder, OrderStatus } from '@/store/useOrdersStore';
 import { formatPrice } from '@/lib/utils';
+import { wilayaDisplayName, communeDisplayName } from '@/lib/wilayaNames';
 
 const TEXT: Record<
   'ar' | 'fr' | 'en',
@@ -251,8 +252,8 @@ export default function AccountOrdersPage() {
                       {t.shipTo}
                     </span>
                     <span className="mt-1 block">
-                      {order.customer.fullName} — {order.customer.commune}
-                      {order.customer.wilaya ? `, ${order.customer.wilaya}` : ''}
+                      {order.customer.fullName} — {communeDisplayName(order.customer.wilayaCode, order.customer.communeCode, order.customer.commune, lang)}
+                      {order.customer.wilayaCode || order.customer.wilaya ? `, ${wilayaDisplayName(order.customer.wilayaCode, order.customer.wilaya, lang)}` : ''}
                     </span>
                     <span className="mt-0.5 block text-neutral-500">{order.customer.phone}</span>
                   </div>

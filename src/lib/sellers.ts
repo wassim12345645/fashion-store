@@ -19,21 +19,21 @@ export const SELLER_PROFILES: SellerProfile[] = [
     name: 'WSM Shop',
     email: 'wsmshop@elbasni.dz',
     codeEnv: 'SELLER_CODE',
-    defaultCode: '24',
+    defaultCode: '381905',
   },
   {
     id: 'chakib',
     name: 'Chakib Shop',
     email: 'chakibshop@elbasni.dz',
     codeEnv: 'SELLER_CHAKIB_CODE',
-    defaultCode: '77',
+    defaultCode: '729314',
   },
   {
     id: 'aymen',
     name: 'Aymen Shop',
     email: 'aymenshop@elbasni.dz',
     codeEnv: 'SELLER_AYMEN_CODE',
-    defaultCode: '55',
+    defaultCode: '564208',
   },
 ];
 
@@ -67,4 +67,11 @@ export function sellerIdForProduct(productId: string | null | undefined): string
 
 export function sellerOfProductId(productId: string | null | undefined): SellerProfile {
   return sellerById(sellerIdForProduct(productId)) || SELLER_PROFILES[0];
+}
+
+/** Seller owning a storefront product (explicit sellerId wins, else hash). */
+export function sellerIdOfProduct(product: { id: string; sellerId?: string }): string {
+  return product.sellerId && sellerById(product.sellerId)
+    ? product.sellerId
+    : sellerIdForProduct(product.id);
 }

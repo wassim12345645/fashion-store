@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { useOrdersStore, type OrderStatus } from '@/store/useOrdersStore';
+import { wilayaDisplayName, communeDisplayName } from '@/lib/wilayaNames';
 import { cn } from '@/lib/utils';
 
 type Lang = 'ar' | 'fr' | 'en';
@@ -203,17 +204,22 @@ export default function AdminDashboardPage() {
   const weekTotal = weekValues.reduce((a, b) => a + b, 0);
   const maxSales = Math.max(...weekValues, 1);
 
-  // Top wilayas from active orders
-  const wilayaCounts = new Map<string, number>();
+  // Top wilayas from active orders (grouped by wilaya code so the same
+  // wilaya counts once across languages; displayed in the current language)
+  const wilayaGroups = new Map<string, { code?: string; fallback: string; count: number }>();
   for (const o of active) {
-    const key = o.customer.wilaya || o.customer.commune || '—';
-    wilayaCounts.set(key, (wilayaCounts.get(key) ?? 0) + 1);
+    const key = o.customer.wilayaCode || o.customer.wilaya || o.customer.commune || '—';
+    const g =
+      wilayaGroups.get(key) ||
+      { code: o.customer.wilayaCode, fallback: o.customer.wilaya || o.customer.commune || '—', count: 0 };
+    g.count += 1;
+    wilayaGroups.set(key, g);
   }
-  const topWilayas = [...wilayaCounts.entries()]
-    .map(([wilaya, count]) => ({
-      wilaya,
-      orders: count,
-      share: ordersCount > 0 ? (count / ordersCount) * 100 : 0,
+  const topWilayas = [...wilayaGroups.values()]
+    .map((g) => ({
+      wilaya: wilayaDisplayName(g.code, g.fallback, currentLanguage),
+      orders: g.count,
+      share: ordersCount > 0 ? (g.count / ordersCount) * 100 : 0,
     }))
     .sort((a, b) => b.orders - a.orders)
     .slice(0, 5);
@@ -360,8 +366,8 @@ export default function AdminDashboardPage() {
                           </span>
                         </td>
                         <td className="hidden px-6 py-3.5 text-neutral-600 md:table-cell">
-                          {order.customer.commune}
-                          {order.customer.wilaya ? ` — ${order.customer.wilaya}` : ''}
+                          {communeDisplayName(order.customer.wilayaCode, order.customer.communeCode, order.customer.commune, currentLanguage)}
+                          {order.customer.wilayaCode || order.customer.wilaya ? ` — ${wilayaDisplayName(order.customer.wilayaCode, order.customer.wilaya, currentLanguage)}` : ''}
                         </td>
                         <td className="px-6 py-3.5 text-end font-semibold text-neutral-900">{money(order.total)}</td>
                         <td className="px-6 py-3.5 text-end">

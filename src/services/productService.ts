@@ -1,5 +1,6 @@
 import { Product, ProductVariant, ProductImage, ProductDetails, ProductFilter, ProductSort, ProductListResponse, ProductPriceInfo, ProductRating } from '@/types/product';
 import { MOCK_PRODUCTS, MOCK_CATEGORIES } from '@/data/mockProducts';
+import { useProductsStore } from '@/store/useProductsStore';
 
 // Real swatch colour per colourway name — every variant used to render
 // pure black because color_hex was hardcoded to '#000000'.
@@ -60,6 +61,20 @@ function toStorefrontProduct(p: any): Product {
   };
 }
 
+// Seller-created products (persisted store), merged under the mock catalog
+// so custom products flow through every listing/detail getter below.
+function customProducts(): Product[] {
+  try {
+    return useProductsStore.getState().products;
+  } catch {
+    return [];
+  }
+}
+
+function allProducts(): Product[] {
+  return [...MOCK_PRODUCTS.map(toStorefrontProduct), ...customProducts()];
+}
+
 // Collections can be either a real product category (dresses, tops, …) or a
 // curated edit driven by the product's filter types (new arrivals, sale, …).
 const COLLECTION_TYPE_MAP: Record<string, string> = {
@@ -105,7 +120,7 @@ function sortProducts(products: Product[], sort?: string): Product[] {
 }
 
 export async function getProducts(filter?: ProductFilter, limit?: number | any, page?: number): Promise<ProductListResponse> {
-  let products = MOCK_PRODUCTS.map(toStorefrontProduct);
+  let products = allProducts();
 
   if (filter?.category) {
     products = products.filter((product) => matchesCollection(product, filter.category!));
@@ -161,8 +176,8 @@ export async function getProducts(filter?: ProductFilter, limit?: number | any, 
 
 export async function getProductBySlug(handle: string): Promise<Product | null> {
   const found = MOCK_PRODUCTS.find(p => p.slug === handle || p.handle === handle || p.id === handle);
-  if (!found) return null;
-  return toStorefrontProduct(found);
+  if (found) return toStorefrontProduct(found);
+  return customProducts().find(p => p.handle === handle || p.slug === handle || p.id === handle) || null;
 }
 
 export async function getCategories() {
@@ -175,20 +190,21 @@ export async function getByCollection(collection: string, limit?: number | any, 
 
 /** Number of products in a collection — used for category cards. */
 export function countByCollection(collection: string): number {
-  return MOCK_PRODUCTS.map(toStorefrontProduct).filter((product) =>
+  return allProducts().filter((product) =>
     matchesCollection(product, collection)
   ).length;
 }
 
 export async function getFeatured(limit = 4): Promise<Product[]> {
-  const products = MOCK_PRODUCTS.filter(p => p.isFeatured).slice(0, limit).map(toStorefrontProduct);
-  return products;
+  const customFeatured = customProducts().filter(p => p.details.featured);
+  const mockFeatured = MOCK_PRODUCTS.filter(p => p.isFeatured).map(toStorefrontProduct);
+  return [...customFeatured, ...mockFeatured].slice(0, limit);
 }
 
 export async function getById(id: string): Promise<Product | null> {
   const found = MOCK_PRODUCTS.find(p => p.id === id || p.slug === id || p.handle === id);
-  if (!found) return null;
-  return toStorefrontProduct(found);
+  if (found) return toStorefrontProduct(found);
+  return customProducts().find(p => p.id === id || p.slug === id || p.handle === id) || null;
 }
 
 export function getPriceInfo(variant: any): ProductPriceInfo {
@@ -207,7 +223,7 @@ export async function list(filter?: ProductFilter, limit?: number | any, page?: 
 }
 
 export function getMockProducts() {
-  return { products: MOCK_PRODUCTS.map(toStorefrontProduct) };
+  return { products: allProducts() };
 }
 
 const productService = {

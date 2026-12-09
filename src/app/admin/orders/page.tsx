@@ -6,6 +6,7 @@ import { Search, ShoppingBag, Store } from 'lucide-react';
 import { useLanguageStore } from '@/store/useLanguageStore';
 import { useOrdersStore, type OrderStatus, type PlacedOrder } from '@/store/useOrdersStore';
 import { sellerById } from '@/lib/sellers';
+import { wilayaDisplayName, communeDisplayName } from '@/lib/wilayaNames';
 import { cn } from '@/lib/utils';
 
 type Lang = 'ar' | 'fr' | 'en';
@@ -161,9 +162,7 @@ export default function AdminOrdersPage() {
     const dbRows: Row[] = dbOrders.map((order) => ({
       id: order.id,
       customer: order.customer.fullName || '—',
-      wilaya: order.customer.commune
-        ? `${order.customer.commune} — ${order.customer.wilaya}`
-        : order.customer.wilaya || '—',
+      wilaya: `${communeDisplayName(order.customer.wilayaCode, order.customer.communeCode, order.customer.commune, currentLanguage)} — ${wilayaDisplayName(order.customer.wilayaCode, order.customer.wilaya, currentLanguage)}`,
       total: order.total,
       status: order.status,
       date: fmtDate(order.createdAt),
@@ -176,7 +175,7 @@ export default function AdminOrdersPage() {
       .map((order) => ({
         id: order.id,
         customer: order.customer.fullName || '—',
-        wilaya: order.customer.wilaya || order.customer.commune || '—',
+        wilaya: `${communeDisplayName(order.customer.wilayaCode, order.customer.communeCode, order.customer.commune, currentLanguage)} — ${wilayaDisplayName(order.customer.wilayaCode, order.customer.wilaya, currentLanguage)}`,
         total: order.total,
         status: order.status,
         date: fmtDate(order.createdAt),

@@ -53,6 +53,8 @@ export interface Product {
   images: ProductImage[];
   category_id?: string;
   collection_id?: string;
+  /** Owning shop (seller) for seller-created products. */
+  sellerId?: string;
   created_at: string;
   updated_at: string;
 }

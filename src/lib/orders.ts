@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import { prisma } from '@/lib/prisma';
-import { WILAYAS } from '@/data/algeria';
+import { wilayaCodeFromEnum, wilayaNameEnFromEnum } from './wilayaNames';
 import type { PlacedOrder, OrderStatus, OrderLine } from '@/store/useOrdersStore';
+
+export { wilayaEnumFromCode } from './wilayaNames';
 
 export const DB_STATUS_TO_LOCAL: Record<string, OrderStatus> = {
   PENDING: 'pending',
@@ -20,44 +22,6 @@ export const LOCAL_STATUS_TO_DB: Record<OrderStatus, string> = {
   delivered: 'DELIVERED',
   cancelled: 'CANCELLED',
 };
-
-const WILAYA_ENUM_SET = new Set([
-  'ADRAR', 'AIN_DEFLA', 'AIN_TEMOUCHENT', 'ALGER', 'ANNABA', 'BATNA', 'BECHAR', 'BEJAIA',
-  'BISKRA', 'BLIDA', 'BOUIRA', 'BOUMERDES', 'CHLEF', 'CONSTANTINE', 'DJELFA', 'EL_BAYADH',
-  'EL_OUED', 'EL_TARF', 'GHARDAIA', 'GUELMA', 'ILLIZI', 'JIJEL', 'KHENCHELA', 'LAGHOUAT',
-  'M_DEA', 'MILA', 'MOSTAGANEM', 'MSILA', 'NAAMA', 'ORAN', 'OUARGLA', 'OUM_EL_BOUGHI',
-  'RELIZANE', 'SAIDA', 'SETIF', 'SIDI_BEL_ABBES', 'SKIKDA', 'SOUK_AHRAS', 'TAMANRASSET',
-  'TEBESSA', 'TIARET', 'TINDOUF', 'TIPAZA', 'TISSEMSILT', 'TLEMCEN', 'TIZI_OUZOU', 'DJANET',
-  'IN_GUEZZAM', 'IN_SALAH', 'TOUGGOURT', 'EL_MGHAIR', 'EL_MENIAA', 'BORDJ_BADJI_MOKHTAR',
-  'TIMIMOUN', 'BENI_ABBES',
-]);
-
-// name_en normalization misses these three enum spellings
-const WILAYA_OVERRIDES: Record<string, string> = {
-  '04': 'OUM_EL_BOUGHI',
-  '28': 'MSILA',
-  '43': 'M_DEA',
-};
-
-/** Maps a wilaya code ('16') to its WilayaCode enum member ('ALGER'). */
-export function wilayaEnumFromCode(code: string | undefined): string {
-  if (code && WILAYA_OVERRIDES[code]) return WILAYA_OVERRIDES[code];
-  const w = WILAYAS.find((x) => x.code === code);
-  const norm = (w?.name_en || '')
-    .toUpperCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^A-Z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return WILAYA_ENUM_SET.has(norm) ? norm : 'ALGER';
-}
-
-// Reverse map enum → proper wilaya name for display in the panels
-const ENUM_TO_NAME_EN = new Map<string, string>();
-for (const w of WILAYAS) {
-  const e = wilayaEnumFromCode(w.code);
-  if (!ENUM_TO_NAME_EN.has(e)) ENUM_TO_NAME_EN.set(e, w.name_en);
-}
 
 export function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -116,7 +80,8 @@ export function toPlacedOrder(row: any): PlacedOrder {
       fullName: row.shippingName,
       phone: row.shippingPhone,
       email: row.customerEmail || row.user?.email || undefined,
-      wilaya: ENUM_TO_NAME_EN.get(row.shippingWilaya) || row.shippingWilaya,
+      wilaya: wilayaNameEnFromEnum(row.shippingWilaya) || row.shippingWilaya,
+      wilayaCode: wilayaCodeFromEnum(row.shippingWilaya),
       commune: row.shippingCommune,
       address: row.shippingStreet,
     },

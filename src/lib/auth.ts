@@ -36,8 +36,30 @@ export const authOptions: NextAuthOptions = {
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
+        if (!credentials?.password) {
           return null
+        }
+
+        // Code-only seller sign-in (the seller login page is a single code
+        // field): resolve the seller by code first (codes are unique).
+        if (!credentials.email) {
+          const profile = SELLER_PROFILES.find((p) => sellerCodeOf(p) === credentials.password)
+          const lockKey = profile ? profile.email : '__code_only__'
+          if (isLoginLocked(lockKey)) {
+            return null
+          }
+          if (!profile) {
+            recordLoginFailure('__code_only__')
+            return null
+          }
+          clearLoginFailures(profile.email)
+          return {
+            id: `elbasni-seller-${profile.id}`,
+            email: profile.email,
+            name: profile.name,
+            role: 'SELLER',
+            sellerId: profile.id,
+          }
         }
 
         // Lockout: too many recent failures for this email — refuse even a
